@@ -10,6 +10,34 @@ Rules for what goes in a section: what a user of the CLIs, the extension or
 the plugin will notice, in their terms. Nothing about backend state, deploy
 targets, error counts or internal resource names — this repository is public.
 
+## v0.1.49
+
+Plugin 0.4.0 adds a fifth skill, `ascenda-founder-moments`. The CLIs and the
+extension are unchanged.
+
+### Your weekly focus, at the moments it matters
+
+If you've set a focus for the week in the Flow app, along with a few rules
+of your own, the agent now asks Flow at three points whether it has
+something to say: when a session starts, when you start something that
+looks like a new project, and just before it launches another agent.
+
+- **Flow decides.** Most of the time the answer is nothing, and the agent
+  carries on. Flow keeps its own limits: at most one prompt a day you didn't
+  ask for, and one a day per rule.
+- **The words are Flow's.** When there is a prompt, the agent shows it
+  exactly as Flow wrote it, with its options, once. It adds no advice of its
+  own.
+- **Your answer counts.** Go ahead past a rule and Flow records that you
+  did. Park an idea and Flow saves it with a line on where it came up. The
+  agent says it's saved only when Flow confirms it. If Flow can't save it,
+  you get the note to copy.
+- **Off means silent.** Without the Flow app running, or with the feature
+  off, the skill does nothing and says nothing.
+
+Plugin installs update with `claude plugin update ascenda@ascenda-one` once
+the new version is pinned.
+
 ## v0.1.48
 
 The Claude Code hooks can record, on your machine only, which lines each tool
