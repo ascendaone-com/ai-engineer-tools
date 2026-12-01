@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { consumeTurnDurationMs, deliverHookEvents, flushHookOutbox, OUTBOX_FLUSH_COMMAND, emitLiveSignal, isCliAgentManagementCommand, stampLastHook, recordTurnStart, readTurnPromptId, refreshCliAgentHooks, runCliAgentSetup, readSentModelId, recordSentModelId, clearSentModelId } from "@ascenda-one/tool-kit";
+import { runCaptureCommand, consumeTurnDurationMs, deliverHookEvents, flushHookOutbox, OUTBOX_FLUSH_COMMAND, emitLiveSignal, isCliAgentManagementCommand, stampLastHook, recordTurnStart, readTurnPromptId, refreshCliAgentHooks, runCliAgentSetup, readSentModelId, recordSentModelId, clearSentModelId } from "@ascenda-one/tool-kit";
 import { mapCursorEvent, sentModelId } from "./mapCursorEvent.js";
 import { liveSignalFor } from "./liveSignal.js";
+import { captureForCursorHook } from "./capture.js";
 import { SETUP } from "./setup.js";
 import { ASCENDA_TOOL_TYPE, CURSOR_HOST, CursorHookEventName, CursorHookInput } from "./types.js";
 
@@ -23,6 +24,12 @@ async function main(): Promise<void> {
     return;
   }
   const command = process.argv[2];
+  // Local per-call file capture: on, off, status, report. No stdin. One
+  // switch for the whole machine, shared with the other agents' hooks.
+  if (command === "capture") {
+    managementExitCode = await runCaptureCommand(process.argv.slice(3), "ascenda-cursor-hook");
+    return;
+  }
   if (isCliAgentManagementCommand(command)) {
     managementExitCode = await runCliAgentSetup(process.argv.slice(2), SETUP);
     return;
@@ -30,11 +37,15 @@ async function main(): Promise<void> {
 
   const hookName = command as CursorHookEventName | undefined;
   if (!hookName) {
-    console.error("Usage: ascenda-cursor-hook <cursorHookEventName> | setup | status | uninstall");
+    console.error("Usage: ascenda-cursor-hook <cursorHookEventName> | capture | setup | status | uninstall");
     return;
   }
 
   const input = await readJsonFromStdin();
+  // Per-call file capture: local, off by default, before anything that can
+  // fail on pairing or the network. Nothing it computes goes on an event.
+  // Never throws.
+  await captureForCursorHook(hookName, input);
   // Cursor identifies a conversation by conversation_id on every hook;
   // session_id only appears on sessionStart.
   const sessionId = typeof input.conversation_id === "string" ? input.conversation_id
