@@ -51,6 +51,11 @@ test("a sessionStart that arrives after the first prompt keeps the turn whole", 
     assert.ok([...promptIds][0], "the prompt id is present");
     const turn = received.find((payload) => payload.eventType === "ai_turn_completed");
     assert.ok(turn.metadata.durationBucket, "the turn's duration survived the late sessionStart");
-    fs.rmSync(home, { recursive: true, force: true });
+    // A hook's background send can still be writing to state/ when the turn's
+    // assertions finish, so the temp home is removed with retries and a cleanup
+    // that loses that race is not a test failure.
+    try {
+      fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    } catch {}
   });
 });
