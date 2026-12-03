@@ -310,6 +310,59 @@ test("Stop: the turn-end event carries no content from the payload", () => {
   assert.equal(JSON.stringify(end).includes("secret"), false, "payload content leaked into the event");
 });
 
+test("Stop: background tasks still running ride on ai_turn_completed, and only when listed", () => {
+  const [running] = mapClaudeEvent("Stop", {
+    session_id: "s1",
+    background_tasks: [
+      { id: "b1", status: "running", command: "npm run dev -- secret-project" },
+      { id: "b2" },
+      { id: "b3", status: "completed" }
+    ]
+  });
+  assert.equal(running.eventType, "ai_turn_completed");
+  // The entry with no status counts; the one that ended doesn't.
+  assert.equal(running.metadata.backgroundTasks, 2);
+  assert.equal(JSON.stringify(running).includes("secret"), false, "a task's command leaked into the event");
+
+  const [none] = mapClaudeEvent("Stop", { session_id: "s1", background_tasks: [] });
+  assert.equal(none.metadata.backgroundTasks, 0);
+
+  // An older Claude Code lists nothing: no count, never a zero it didn't see.
+  const [unlisted] = mapClaudeEvent("Stop", { session_id: "s1" });
+  assert.equal("backgroundTasks" in unlisted.metadata, false);
+});
+
+test("StopFailure: a halted turn sends ai_turn_halted with the error kind from the error field", () => {
+  const [limit] = mapClaudeEvent("StopFailure", { session_id: "s1", error: "rate_limit" });
+  assert.equal(limit.eventType, "ai_turn_halted");
+  assert.equal(limit.severity, "low");
+  assert.equal(limit.metadata.errorKind, "rate_limit");
+
+  // Anything other than rate_limit is an error, a missing field included.
+  // The message is never read to decide.
+  for (const payload of [{ error: "server_error" }, {}, { last_assistant_message: "rate_limit" }]) {
+    const [event] = mapClaudeEvent("StopFailure", { session_id: "s1", ...payload });
+    assert.equal(event.eventType, "ai_turn_halted");
+    assert.equal(event.metadata.errorKind, "error");
+    assert.equal("resumesAt" in event.metadata, false);
+  }
+});
+
+test("StopFailure: the halted event carries no content from the payload", () => {
+  const [event] = mapClaudeEvent("StopFailure", {
+    session_id: "s1",
+    cwd: "/nonexistent/secret-project",
+    transcript_path: "/nonexistent/secret-project/transcript.jsonl",
+    error: "rate_limit",
+    error_details: { type: "rate_limit", message: "You've hit your limit on secret-project" },
+    last_assistant_message: "Half of the fix for secret-project"
+  });
+  const allowed = new Set(["host", "runtime", "branchHash", "accountKey", "errorKind", "resumesAt"]);
+  assert.deepEqual(Object.keys(event.metadata).filter((k) => !allowed.has(k)), []);
+  assert.equal(JSON.stringify(event).includes("secret"), false, "payload content leaked into the event");
+  assert.equal(JSON.stringify(event).includes("hit your limit"), false, "the error message leaked into the event");
+});
+
 test("Notification: the agent stopped and is waiting on the person", () => {
   const [event] = mapClaudeEvent("Notification", { message: "Claude needs your permission to use Bash" });
   assert.equal(event.eventType, "supervision_interruption");

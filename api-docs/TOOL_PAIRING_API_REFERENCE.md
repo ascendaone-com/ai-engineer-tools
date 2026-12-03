@@ -197,6 +197,7 @@ The same registry is used across ingest, aggregate writing, and telemetry report
 | context_compression_auto | neutral |
 | editor_activity | neutral |
 | ai_turn_completed | neutral |
+| ai_turn_halted | neutral |
 | subagent_started | neutral |
 | subagent_stopped | neutral |
 | approach_churn_detected | risk |

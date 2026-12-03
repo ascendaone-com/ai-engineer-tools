@@ -10,6 +10,36 @@ Rules for what goes in a section: what a user of the CLIs, the extension or
 the plugin will notice, in their terms. Nothing about backend state, deploy
 targets, error counts or internal resource names — this repository is public.
 
+## v0.1.50
+
+The Claude Code hooks now report how a turn ended, not only that it did.
+
+### A halted turn gets an event of its own
+
+When a usage limit or an API error stops Claude Code mid-turn, the hooks
+send `ai_turn_halted`. Until now that turn showed a start and never an end,
+so it looked like work still in progress.
+
+The event says which kind of stop it was: `errorKind` is `rate_limit` for a
+usage limit and `error` for anything else. It comes from the payload's error
+field. The message isn't read for it, and it doesn't leave your machine.
+
+On a usage limit, `resumesAt` says when Claude Code will pick the turn back
+up, in epoch seconds. It's sent only when Claude Code is set to carry on by
+itself (`autoContinueAtUsageLimit`) and the reset is within six hours.
+
+### Background tasks at the end of a turn
+
+`ai_turn_completed` carries `backgroundTasks`, the number of shells,
+subagents and monitors still running when the turn stopped. A turn can end
+while its work carries on, and this is how the event says so. Older Claude
+Code builds that don't list background tasks send no count at all.
+
+The pairing disclosure names both additions.
+
+If you installed the hooks with `setup`, run `setup` again to get this
+release's hook code. Plugin installs pick it up on their daily sync.
+
 ## v0.1.49
 
 Plugin 0.4.0 adds a fifth skill, `ascenda-founder-moments`. The CLIs and the

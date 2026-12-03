@@ -49,7 +49,7 @@ export type { DisclosureFamily };
  * of that heading rather than as a sentence of its own.
  */
 export const FAMILY_SENTENCES: Readonly<Record<DisclosureFamily, string>> = {
-  session: "when a session starts and ends, the one-word reason for the end if your agent gives one, how long each turn took, and whether it ran on this machine or in a hosted cloud session",
+  session: "when a session starts and ends, the one-word reason for the end if your agent gives one, how long each turn took, whether a turn stopped on a usage limit or an error (and, for a usage limit, when your agent will carry on), how many background tasks were still running when a turn ended, and whether it ran on this machine or in a hosted cloud session",
   counts: "how many prompts you sent and roughly how long each was, as one of four sizes, how many replies came back, and what class of command ran in a terminal — test, lint, build, git and so on",
   tools: "the name of each tool your agent calls",
   outcome: "whether a call succeeded, failed, or was interrupted",

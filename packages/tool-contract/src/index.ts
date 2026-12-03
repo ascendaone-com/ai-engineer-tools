@@ -371,6 +371,7 @@ export type AscendaTelemetryEventType =
   | "ai_tool_call_completed"
   | "ai_tool_call_failed"
   | "ai_turn_completed"
+  | "ai_turn_halted"
   | "subagent_started"
   | "subagent_stopped"
   | "supervision_interruption"
@@ -832,6 +833,12 @@ export const EVENT_METADATA_DISCLOSURE: Readonly<Record<string, Disclosure>> = {
   waitMs: "waiting",
   waitEndedBy: "waiting",
   waitConfidence: "waiting",
+  // How a turn ended: one word for why it stopped early, when a usage limit
+  // lifts, and how many background tasks were still running. The session
+  // sentence names all three.
+  errorKind: "session",
+  resumesAt: "session",
+  backgroundTasks: "session",
   // Claude Code's own opaque id for one subagent, and the class it belongs
   // to. Never the agent's name or anything it was asked.
   subagentId: "subagents",
@@ -1190,6 +1197,29 @@ export type AscendaEventMetadata = Record<string, string | number | boolean | nu
    */
   waitMs?: number;
 
+  /**
+   * On `ai_turn_halted`: why the turn stopped, from the payload's own error
+   * field. `rate_limit` is a usage limit; anything else, a missing field
+   * included, is `error`. The error message is never read for this.
+   */
+  errorKind?: "rate_limit" | "error";
+
+  /**
+   * On a rate-limited `ai_turn_halted`: when the limit lifts and the agent
+   * will carry on by itself, in epoch seconds on the minute. Sent only when
+   * the agent is set to continue at the limit and the reset is within six
+   * hours; otherwise there is nothing to wait for and the key is absent.
+   */
+  resumesAt?: number;
+
+  /**
+   * On `ai_turn_completed`: background tasks (shells, subagents, monitors)
+   * still running as the turn ended. While any run, the session hasn't
+   * finished, whatever the turn says. Absent when the agent doesn't report
+   * them, so a missing count is never read as zero.
+   */
+  backgroundTasks?: number;
+
   /** On `supervision_wait_ended`: which hook closed the wait. */
   waitEndedBy?: "tool_started" | "tool_finished" | "permission_denied" | "prompt_submitted";
 
@@ -1336,6 +1366,9 @@ export const EVENT_METADATA_FIELDS = [
   "waitMs",
   "waitEndedBy",
   "waitConfidence",
+  "errorKind",
+  "resumesAt",
+  "backgroundTasks",
   "subagentId",
   "subagentClass",
   "simulated",
@@ -1536,6 +1569,10 @@ export const EVENT_WORKLOAD_CATEGORY: Record<AscendaTelemetryEventType, Workload
   // `ai_prompt_submitted` closes. Neutral so a marker sent once per turn
   // doesn't weigh on any workload leg.
   ai_turn_completed: "neutral",
+  // The agent's turn stopped on an API error or a usage limit instead of
+  // finishing. A boundary like `ai_turn_completed`, and neutral for the same
+  // reason: it ends the agent's stretch without being work of its own.
+  ai_turn_halted: "neutral",
   // A subagent began or finished under a session. Boundaries, not work: the
   // subagent's own tool calls and edits arrive as their own events and carry
   // their own categories. A reader pairs these on `subagentId` to count how

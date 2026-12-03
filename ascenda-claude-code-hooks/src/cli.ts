@@ -46,8 +46,7 @@ import type { CollectorState, DisclosureFamily, LiveBusEvent, TerminalStyle, Wor
 import { AscendaClient } from "./ascendaClient.js";
 import { liveEventFor } from "./liveEvent.js";
 import { trackWait } from "./waitTracker.js";
-import { autoContinueEnabled, resumesAtFor } from "./usageLimitReset.js";
-import { readQuota, resumesAtFromQuota } from "./quotaSnapshot.js";
+import { countBackgroundTasks, stopFailureKind, usageLimitResumesAt } from "./stopPayload.js";
 import {
   MissingInstallationIdError,
   envOverride,
@@ -674,12 +673,10 @@ async function emitLive(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
     const queued = promptSource === undefined ? undefined : promptSource === "queued";
 
     const backgroundTasks = event === "stop" ? countBackgroundTasks(input) : undefined;
-    // Only StopFailure says why (P-D64.1). Read from the payload's `error`
-    // field alone, never the message: `rate_limit` is a usage limit
-    // and anything else, missing included, is `error`. A `halted` from the
-    // idle prompt carries no errorKind.
+    // Only StopFailure says why (P-D64.1). A `halted` from the idle prompt
+    // carries no errorKind.
     const errorKind = hookName === "StopFailure" && event === "halted"
-      ? (getString(input, ["error"]) === "rate_limit" ? "rate_limit" : "error")
+      ? stopFailureKind(input)
       : undefined;
     // When a usage limit lifts and Claude Code will carry on by itself
     // (P-D64.2). The time is only in the message, so this is the one place
@@ -729,57 +726,6 @@ async function emitLive(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
     // A cosmetic gauge is never worth a word in the user's transcript.
   }
 }
-
-/**
- * The `resumesAt` for a rate-limited StopFailure, or undefined. Only when
- * `autoContinueAtUsageLimit` is on, because otherwise nothing happens at the
- * reset and there's nothing to wait for; and only for a reset within six
- * hours, which leaves weekly limits out. The time comes from the stored
- * status line quota when a window there is exhausted (quotaSnapshot.ts),
- * and from the message text otherwise.
- */
-function usageLimitResumesAt(input: ClaudeHookInput): number | undefined {
-  const projectDir = process.env.CLAUDE_PROJECT_DIR ?? getString(input, ["cwd"]);
-  if (!autoContinueEnabled({ projectDir })) return undefined;
-  const now = new Date();
-  // The reset Claude Code reported as a number, when the status line wrapper
-  // is installed, beats reading it out of a sentence.
-  const reported = resumesAtFromQuota(readQuota(), now);
-  if (reported !== undefined) return reported;
-  // error_details is a string on some builds and { type, message } on others.
-  const texts = [
-    getString(input, ["error_details"]),
-    getNestedString(input, [["error_details", "message"]]),
-    getString(input, ["last_assistant_message"])
-  ];
-  for (const text of texts) {
-    const at = resumesAtFor(text, now);
-    if (at !== undefined) return at;
-  }
-  return undefined;
-}
-
-/**
- * Background tasks still running as the turn stops: shells, subagents,
- * monitors. Claude Code lists them in the Stop payload's `background_tasks`,
- * and while any run the session isn't finished, whatever the stop says.
- *
- * Undefined when the payload has no array, so an older Claude Code sends no
- * count at all rather than a zero it never measured. An entry whose status
- * says it has already ended is not counted; every other entry is, including
- * one with no status, because the field's values aren't documented and
- * "running" is the only one seen.
- */
-function countBackgroundTasks(input: ClaudeHookInput): number | undefined {
-  const tasks = input.background_tasks;
-  if (!Array.isArray(tasks)) return undefined;
-  return tasks.filter((task) => {
-    const status = task && typeof task === "object" ? (task as Record<string, unknown>).status : undefined;
-    return typeof status !== "string" || !ENDED_TASK_STATUSES.has(status);
-  }).length;
-}
-
-const ENDED_TASK_STATUSES = new Set(["completed", "failed", "killed", "stopped", "cancelled"]);
 
 /**
  * The one-time notice for a collector that is failing right now.

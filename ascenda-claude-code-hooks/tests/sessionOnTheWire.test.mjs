@@ -42,7 +42,7 @@ const PAYLOADS = {
 };
 
 // Hooks that deliberately send nothing to Ascenda.
-const SENDS_NOTHING = new Set(["StopFailure"]);
+const SENDS_NOTHING = new Set([]);
 
 async function withIngest(run) {
   const received = [];

@@ -1,6 +1,7 @@
 import { classifyCommand, classifyGitAction, isVerificationCommand, isReworkGitAction, classifyWorkMilestone, classifyMcpWorkMilestone, invitesDebrief, classifyModelClass, classifyEffortClass, claudeCodeModelRoute, modelFieldsFor, withModelOnChange, deriveBranchHashForCwd, deriveForgeKeysForCwd, deriveAccountKey, promptSizeMetadata } from "@ascenda-one/tool-kit";
 import type { AutonomyMode, SessionEndReason, SubagentClass } from "@ascenda-one/tool-contract";
 import { CLAUDE_HOST, ClaudeHookEventName, ClaudeHookInput, MappedAscendaEvent, claudeRuntime } from "./types.js";
+import { countBackgroundTasks, stopFailureKind, usageLimitResumesAt } from "./stopPayload.js";
 import { bucketDurationMs, bucketLinesChanged, getNested, getNestedNumber, getNestedString, getNumber, getString, outcomeForHook, looksLikeCorrection } from "./safeExtract.js";
 
 /**
@@ -169,9 +170,7 @@ function mapEvent(hookName: ClaudeHookEventName, input: ClaudeHookInput): Mapped
     case "PreCompact": return mapPreCompact(input);
     case "PostCompact": return [{ eventType: "context_pressure_high", severity: "medium", metadata: { trigger: "inferred", reason: "context_limit" } }];
     case "Stop": return mapStop(input);
-    // Live signal only (see `emitLive` in cli.ts). The payload carries the
-    // last assistant message, and nothing here reads it.
-    case "StopFailure": return [];
+    case "StopFailure": return mapStopFailure(input);
     case "Notification": return mapNotification(input);
     case "SessionEnd": return mapSessionEnd(input);
     case "SubagentStart": return mapSubagent("subagent_started", input);
@@ -613,8 +612,33 @@ function mapStop(input: ClaudeHookInput): MappedAscendaEvent[] {
   // Pushed last on purpose. The CLI stops at the first send that isn't
   // accepted, so an ingest that doesn't know this type yet can't cost the
   // long-loop signal ahead of it.
-  events.push({ eventType: "ai_turn_completed", severity: "low", metadata: { ...(durationBucket ? { durationBucket } : {}), ...autonomy } });
+  //
+  // `backgroundTasks` rides along when Claude Code lists them: a turn that
+  // ends with a shell or subagent still running hasn't finished the work.
+  const backgroundTasks = countBackgroundTasks(input);
+  events.push({ eventType: "ai_turn_completed", severity: "low", metadata: { ...(durationBucket ? { durationBucket } : {}), ...autonomy, ...(backgroundTasks !== undefined ? { backgroundTasks } : {}) } });
   return events;
+}
+
+/**
+ * StopFailure fires in place of Stop when an API error ends the turn: a usage
+ * limit, an overloaded server, a failed request. Without an event here the
+ * turn has a start and no end, and reads as still running for as long as
+ * nobody looks.
+ *
+ * Two fields, both decided on the machine. `errorKind` comes from the
+ * payload's `error` field, never the message. `resumesAt` is a number only,
+ * set for a usage limit Claude Code will carry on from by itself; the text it
+ * was read from stays in this process, as does the last assistant message.
+ */
+function mapStopFailure(input: ClaudeHookInput): MappedAscendaEvent[] {
+  const errorKind = stopFailureKind(input);
+  const resumesAt = errorKind === "rate_limit" ? usageLimitResumesAt(input) : undefined;
+  return [{
+    eventType: "ai_turn_halted",
+    severity: "low",
+    metadata: { errorKind, ...(resumesAt !== undefined ? { resumesAt } : {}) }
+  }];
 }
 
 /**
