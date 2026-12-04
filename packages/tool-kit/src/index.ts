@@ -225,6 +225,7 @@ export type { StudyJoinContext, StudyJoinOutcome } from "./studyJoin";
 export {
   CALL_CAPTURE_ENV_VAR,
   READ_ONLY_TOOLS,
+  isReadOnlyTool,
   captureDir,
   captureEnabled,
   captureStatus,
@@ -246,3 +247,4 @@ export {
 export type { CaptureRecord, CaptureFileDelta, CaptureInput, CaptureOutcome, CaptureStatus } from "./callCapture";
 export { captureReport, classifyHunk, indexRecords, parseHunks, readRecords, isGeneratedPath } from "./callCaptureMatch";
 export type { CaptureReport, RepoReport, HunkResult, HunkVerdict, ReportOptions } from "./callCaptureMatch";
+export { runCaptureCommand } from "./captureCommand";

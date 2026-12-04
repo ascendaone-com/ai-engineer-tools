@@ -42,8 +42,9 @@ release's hook code. Plugin installs pick it up on their daily sync.
 
 ## v0.1.49
 
-Plugin 0.4.0 adds a fifth skill, `ascenda-founder-moments`. The CLIs and the
-extension are unchanged.
+Plugin 0.4.0 adds a fifth skill, `ascenda-founder-moments`, and the Codex and
+Cursor hooks can record which lines each tool call changed, as the Claude Code
+hooks have since v0.1.48. The extension is unchanged.
 
 ### Your weekly focus, at the moments it matters
 
@@ -67,6 +68,26 @@ looks like a new project, and just before it launches another agent.
 
 Plugin installs update with `claude plugin update ascenda@ascenda-one` once
 the new version is pinned.
+
+### Per-call file capture in Codex and Cursor
+
+The capture the Claude Code hooks gained in v0.1.48 now runs in the Codex and
+Cursor hooks too: around each tool call that can write, which lines of which
+files changed, and separately what changed between calls. Same rules: on this
+machine only, keyed hashes only, nothing on any event, off until you turn it
+on.
+
+- **One switch for every agent.** `ascenda-codex-hook capture on` and
+  `ascenda-cursor-hook capture on` flip the same switch as
+  `ascenda-claude-hook capture on`, and `off` from any of them deletes every
+  agent's records. Each record says which agent's call it was.
+- **Codex** records around `PreToolUse` and `PostToolUse`. A patch is seen
+  through its working directory's repository, so a patch to a file in another
+  repository counts as a change made outside the calls.
+- **Cursor** records around `preToolUse`, `postToolUse` and
+  `postToolUseFailure`, which cover edits and shell commands alike.
+
+Setup installs get the new hook code by running `setup` again for each agent.
 
 ## v0.1.48
 

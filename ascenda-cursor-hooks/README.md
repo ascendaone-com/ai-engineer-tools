@@ -74,6 +74,17 @@ adapter's own declaration in `src/setup.ts`, and a guard test
 the build when the declaration claims a family the mapper does not send, or
 omits one it does.
 
+### Per-call file capture (local only, off by default)
+
+`ascenda-cursor-hook capture on` records, around each tool call that can write, which
+lines of which files changed in the working tree, and what changed between
+calls, as keyed hashes in `~/.ascenda/capture`. No file contents, names,
+line numbers, commit SHAs or branch names are kept, and nothing goes on any
+event: `tests/capture.test.mjs` fails if a capture value reaches what is sent,
+queued or logged. The switch is shared with the other agents' hooks;
+`capture off` deletes every record and the salt. Rules, bounds and skipped
+folders are in the Claude Code hooks' README, under "Per-call file capture".
+
 ## Event mapping
 
 See [docs/CURSOR_MAPPING.md](docs/CURSOR_MAPPING.md).
