@@ -346,6 +346,45 @@ including one that failed to send. Do not read the exit code — or stderr, whic
 Claude Code discards for a hook that exits `0` — as evidence of anything. Read
 the journal instead.
 
+### Watch your agents from a terminal
+
+```bash
+npx @ascenda-one/claude-code-hooks watch
+```
+
+One line, redrawn every 5 seconds: roughly how long until every agent you
+have running is done, across all your paired machines, and whether one is
+waiting on you.
+
+```text
+● About 13 minutes until these 3 agents are done, likely within 31. Nobody is waiting on you.
+▲ 1 agent is waiting on you. About 5 minutes until the other agent is done, likely within 16.
+○ No agents running.
+```
+
+The sentence comes from your Ascenda account, worded there. `watch` shows it,
+colours it by phase, and puts the short figure (`~13m`) in the terminal
+title. The bell rings once when an agent starts waiting on you and once when
+everything is done. A second line, in amber, appears only when something
+needs fixing: a collector too old to report a turn that stops early (with the
+`setup` command that updates it), nothing heard from any installation in two
+weekdays, or this machine's hooks not registered.
+
+- It needs a paired install. Unpaired, it says what it's for and offers to
+  run `pair`, which creates the account. A local-only install (`--no-pair`)
+  is asked the same way, and nothing is sent unless you say yes.
+- `watch --once` prints one reading and exits. Piped or redirected, it prints
+  a plain line each time the reading changes.
+- `NO_COLOR` turns colour off; the marks (`●`, `▲`, `○`, `!`) carry the same
+  meaning.
+- If Ascenda can't be reached it says so on the line and tries again, waiting
+  up to a minute between attempts. Ctrl-C puts the title and the cursor back.
+- Works in Windows Terminal, the Windows console with VT, macOS and Linux
+  terminals.
+
+The hooks never need `watch`, and it reads nothing from this machine except
+the pairing and where the hooks are registered.
+
 ### When the collector stops sending
 
 Every send attempt — success included — is recorded to

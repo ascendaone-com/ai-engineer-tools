@@ -200,12 +200,13 @@ export {
   parseIngestResponse,
   isRetryableStatus,
   readInitiatives,
+  readReady,
   readStudyNotices,
   markStudyNoticeShown,
   setStudyObjection,
   startStudyJoin
 } from "./http";
-export type { IngestOutcome, IngestBatchItemResult, InitiativesRead, StudyNoticesRead } from "./http";
+export type { IngestOutcome, IngestBatchItemResult, InitiativesRead, ReadyInstallationHealth, ReadyPhase, ReadyPoll, ReadyRead, StudyNoticesRead } from "./http";
 export { INITIATIVE_COPY, initiativesStatusLines, renderInitiatives } from "./initiatives";
 export type { InitiativeCopy, InitiativesStatusContext } from "./initiatives";
 export { NOTICED_PURPOSES, renderStudyNotices, runStudyObjection, studyNoticeStatus } from "./studyNotices";
