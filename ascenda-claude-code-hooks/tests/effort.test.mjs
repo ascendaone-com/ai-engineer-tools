@@ -107,9 +107,9 @@ test("the transcript's bare-string form is read too", () => {
 });
 
 test("a hook that maps to nothing carries no effort, so the change waits", () => {
-  // StopFailure is live-signal only. The level it carried isn't recorded as
+  // A /clear restart maps to nothing. The level it carried isn't recorded as
   // sent, so the next mapped event still sees it as a change.
-  assert.deepEqual(mapClaudeEvent("StopFailure", { effort: { level: "high" } }), []);
+  assert.deepEqual(mapClaudeEvent("SessionStart", { source: "clear", effort: { level: "high" } }), []);
   const [event] = mapClaudeEvent("UserPromptSubmit", prompt("high"), { lastSentEffortLevel: "medium" });
   assert.equal(event.metadata.effortLevel, "high");
 });

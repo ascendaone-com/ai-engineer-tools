@@ -35,12 +35,11 @@ import type { StatusLineSetting } from "./statusline.js";
  * failure never reaches `PostToolUse`. Leaving it out drops every failed call.
  *
  * `StopFailure` fires instead of `Stop` when an API error (a rate limit, an
- * overloaded server, an expired login) ends the turn. It sends nothing to
- * Ascenda: it exists for the live signal alone, which otherwise has no way to
- * learn the turn is over and holds the gauge up until the session goes stale.
- * That makes it the one registered hook the mapper deliberately maps to
- * nothing, and `emitLive` in cli.ts is its other half. Its rate is bounded by
- * API errors, so it costs almost nothing.
+ * overloaded server, an expired login) ends the turn. It sends
+ * `ai_turn_halted`, and `emitLive` in cli.ts puts `halted` on the live
+ * signal. Without it a halted turn has a start and no end, both on the
+ * server and on the gauge, and reads as running until the session goes
+ * stale. Its rate is bounded by API errors, so it costs almost nothing.
  *
  * `SessionEnd` closes the session `SessionStart` opened. It writes the end to
  * the outbox and never waits on the network, so it fits the shared 1.5s

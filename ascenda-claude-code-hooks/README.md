@@ -502,8 +502,8 @@ PostToolUse Bash   -> editor_verification_activity / ai_tool_call_completed (suc
 PostToolUseFailure -> compile_error / ai_tool_call_failed
 PreCompact         -> context_compression_manual / context_compression_auto
 PostCompact        -> context_pressure_high
-Stop               -> ai_turn_completed (every turn), agent_loop_long (long only)
-StopFailure        -> nothing sent (live signal only)
+Stop               -> ai_turn_completed (every turn, backgroundTasks when listed), agent_loop_long (long only)
+StopFailure        -> ai_turn_halted (errorKind, resumesAt for a usage limit)
 Notification       -> supervision_interruption (interruptionKind only, never the message)
 SessionEnd         -> recovery_offline_period (activity session_ended, sessionEndReason)
 SubagentStart      -> subagent_started (subagentId, subagentClass)

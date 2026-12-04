@@ -22,9 +22,9 @@ This adapter is the **primary Phase 1 source for `AIInteractionLoad`** and workf
 | PreCompact manual | `context_compression_manual` | neutral |
 | PreCompact auto | `context_compression_auto` | neutral |
 | PostCompact | `context_pressure_high` | risk |
-| Stop (every turn) | `ai_turn_completed` | neutral |
+| Stop (every turn) | `ai_turn_completed` (`backgroundTasks` when listed) | neutral |
 | Stop (long duration only) | `agent_loop_long` | risk |
-| StopFailure | *(nothing sent; live signal `halted` only)* | — |
+| StopFailure | `ai_turn_halted` (`errorKind`, `resumesAt` for a usage limit) | neutral |
 | Notification | *(skipped — no catalog event)* | — |
 | SessionEnd (every reason) | `recovery_offline_period` (`activity: session_ended`, `sessionEndReason`) | neutral |
 | SubagentStart | `subagent_started` (`subagentId`, `subagentClass`) | neutral |
