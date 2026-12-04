@@ -306,7 +306,7 @@ async function main(): Promise<void> {
   const command = process.argv[2];
   if (!command) {
     throw new Error(
-      "Usage: ascenda-claude-hook <ClaudeHookEventName> | pair | join | squadron | object | doctor | capture | setup | status | uninstall | plugin-sync"
+      "Usage: ascenda-claude-hook <ClaudeHookEventName> | pair | join | squadron | object | doctor | watch | capture | setup | status | uninstall | plugin-sync"
     );
   }
 
@@ -331,6 +331,13 @@ async function main(): Promise<void> {
   }
   if (command === "doctor") {
     await runDoctor();
+    return;
+  }
+  // Opt-in, and never needed by the hooks: a person's own view of when their
+  // agents will be done, read from their account. See watch.ts.
+  if (command === "watch") {
+    const { runWatch } = await import("./watch.js");
+    setupExitCode = await runWatch(process.argv.slice(3), { pair: runPair });
     return;
   }
   // Local per-call file capture: on, off, status, report. No stdin.
@@ -367,7 +374,7 @@ async function main(): Promise<void> {
   }
   if (!isClaudeHookEventName(command)) {
     throw new Error(
-      `Unknown command "${command}". Expected a Claude Code hook name, "pair", "join", "squadron", "object", "doctor", "setup", "status" or "uninstall".`
+      `Unknown command "${command}". Expected a Claude Code hook name, "pair", "join", "squadron", "object", "doctor", "watch", "setup", "status" or "uninstall".`
     );
   }
   const hookName: ClaudeHookEventName = command;

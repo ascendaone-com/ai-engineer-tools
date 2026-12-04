@@ -1,0 +1,60 @@
+{
+  "_note": "Responses of GET /v1/tool-installations/ready, one per case, in the shape the server sends. Built from the published response shape until the server's own samples file replaces it.",
+  "off": {
+    "phase": "off", "aboutMinutes": null, "likelyWithinMinutes": null, "running": 0, "awaiting": 0,
+    "asOf": "2026-12-04T03:00:00Z", "line": "", "short": "",
+    "health": { "quiet": false, "collectorTooOld": false, "installations": [
+      { "installationId": "claude_code:00000000-0000-4000-8000-000000000001", "toolType": "claude_code", "displayName": null,
+        "lastEventAt": "2026-12-04T02:58:00Z", "quiet": false, "collectorVersion": "0.4.1", "haltedTurns": "supported" } ] }
+  },
+  "running": {
+    "phase": "running", "aboutMinutes": 13, "likelyWithinMinutes": 31, "running": 3, "awaiting": 0,
+    "asOf": "2026-12-04T03:00:00Z",
+    "line": "About 13 minutes until these 3 agents are done, likely within 31. Nobody is waiting on you.",
+    "short": "~13m",
+    "health": { "quiet": false, "collectorTooOld": false, "installations": [
+      { "installationId": "claude_code:00000000-0000-4000-8000-000000000001", "toolType": "claude_code", "displayName": null,
+        "lastEventAt": "2026-12-04T02:59:40Z", "quiet": false, "collectorVersion": "0.4.1", "haltedTurns": "supported" } ] }
+  },
+  "near": {
+    "phase": "near", "aboutMinutes": 2, "likelyWithinMinutes": 6, "running": 1, "awaiting": 0,
+    "asOf": "2026-12-04T03:10:00Z",
+    "line": "About 2 minutes until this agent is done, likely within 6. Nobody is waiting on you.",
+    "short": "~2m",
+    "health": { "quiet": false, "collectorTooOld": false, "installations": [
+      { "installationId": "claude_code:00000000-0000-4000-8000-000000000001", "toolType": "claude_code", "displayName": null,
+        "lastEventAt": "2026-12-04T03:09:50Z", "quiet": false, "collectorVersion": "0.4.1", "haltedTurns": "supported" } ] }
+  },
+  "called": {
+    "phase": "called", "aboutMinutes": 5, "likelyWithinMinutes": 16, "running": 1, "awaiting": 1,
+    "asOf": "2026-12-04T03:00:00Z",
+    "line": "1 agent is waiting on you. About 5 minutes until the other agent is done, likely within 16.",
+    "short": "~5m",
+    "health": { "quiet": false, "collectorTooOld": false, "installations": [
+      { "installationId": "claude_code:00000000-0000-4000-8000-000000000001", "toolType": "claude_code", "displayName": null,
+        "lastEventAt": "2026-12-04T02:59:58Z", "quiet": false, "collectorVersion": "0.4.1", "haltedTurns": "supported" } ] }
+  },
+  "calledAlone": {
+    "phase": "called", "aboutMinutes": null, "likelyWithinMinutes": null, "running": 0, "awaiting": 1,
+    "asOf": "2026-12-04T03:00:00Z", "line": "1 agent is waiting on you.", "short": "",
+    "health": { "quiet": false, "collectorTooOld": false, "installations": [] }
+  },
+  "quiet": {
+    "phase": "off", "aboutMinutes": null, "likelyWithinMinutes": null, "running": 0, "awaiting": 0,
+    "asOf": "2026-12-07T23:00:00Z", "line": "", "short": "",
+    "health": { "quiet": true, "collectorTooOld": false, "installations": [
+      { "installationId": "claude_code:00000000-0000-4000-8000-000000000001", "toolType": "claude_code", "displayName": null,
+        "lastEventAt": "2026-12-02T05:00:00Z", "quiet": true, "collectorVersion": "0.4.1", "haltedTurns": "supported" } ] }
+  },
+  "collectorTooOld": {
+    "phase": "running", "aboutMinutes": 8, "likelyWithinMinutes": 20, "running": 2, "awaiting": 0,
+    "asOf": "2026-12-04T03:00:00Z",
+    "line": "About 8 minutes until these 2 agents are done, likely within 20. Nobody is waiting on you.",
+    "short": "~8m",
+    "health": { "quiet": false, "collectorTooOld": true, "installations": [
+      { "installationId": "claude_code:00000000-0000-4000-8000-000000000001", "toolType": "claude_code", "displayName": null,
+        "lastEventAt": "2026-12-04T02:59:00Z", "quiet": false, "collectorVersion": "0.4.1", "haltedTurns": "supported" },
+      { "installationId": "cli_agent:00000000-0000-4000-8000-000000000002", "toolType": "cli_agent", "displayName": "Codex CLI",
+        "lastEventAt": "2026-12-04T02:59:30Z", "quiet": false, "collectorVersion": "0.1.30", "haltedTurns": "too_old" } ] }
+  }
+}
