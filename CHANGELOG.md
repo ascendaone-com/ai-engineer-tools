@@ -10,6 +10,41 @@ Rules for what goes in a section: what a user of the CLIs, the extension or
 the plugin will notice, in their terms. Nothing about backend state, deploy
 targets, error counts or internal resource names — this repository is public.
 
+## v0.1.50
+
+The Claude Code hooks have a new command, `watch`. It's opt-in. The hooks
+don't need it and don't change.
+
+### How long until your agents are done
+
+```bash
+npx @ascenda-one/claude-code-hooks watch
+```
+
+One line in your terminal says roughly how long until every agent you have
+running is done, across all your paired machines, and whether one is waiting
+on you. It checks your Ascenda account every 5 seconds and redraws in place.
+
+- **The title carries the figure.** The terminal title shows the short form,
+  `~13m`, so Windows Terminal puts it on the taskbar button while the window
+  is behind others.
+- **The bell rings twice at most.** Once when an agent starts waiting on you,
+  and once when everything is done.
+- **A second line, in amber, when something needs fixing.** A collector too
+  old to report a turn that stops early, with the exact `setup` command that
+  updates it. Nothing heard from any installation in two weekdays. Or this
+  machine's hooks not registered.
+- **It says when it can't reach Ascenda,** and keeps trying, backing off up
+  to a minute between attempts.
+
+`watch` needs a paired install, since the estimate comes from your account.
+On an unpaired or local-only install it says what it's for and offers to run
+`pair`, which creates the account. Nothing is sent until you say yes.
+
+It respects `NO_COLOR` and prints plain lines when its output isn't a
+terminal. `watch --once` prints one reading and exits. Ctrl-C puts the title
+and the cursor back.
+
 ## v0.1.49
 
 Plugin 0.4.0 adds a fifth skill, `ascenda-founder-moments`. The CLIs and the

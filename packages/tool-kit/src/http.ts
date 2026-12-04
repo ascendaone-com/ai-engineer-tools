@@ -449,3 +449,107 @@ export async function parseIngestResponse(response: Response): Promise<IngestOut
   // the hook path meant the event vanished with no record and no retry.
   return { ...base, result: "transport_error" };
 }
+
+/**
+ * What `GET /v1/tool-installations/ready` answers: whether this person's
+ * running agents are done yet, worded on the server. `line` and `short` are
+ * the only words; a client shows them and adds none of its own.
+ */
+export type ReadyPhase = "off" | "running" | "near" | "called";
+
+export type ReadyInstallationHealth = {
+  installationId: string;
+  toolType: string;
+  displayName?: string | null;
+  lastEventAt?: string | null;
+  quiet: boolean;
+  collectorVersion?: string | null;
+  /** `supported`, `too_old` or `unknown`. */
+  haltedTurns: string;
+};
+
+export type ReadyRead = {
+  phase: ReadyPhase;
+  aboutMinutes: number | null;
+  likelyWithinMinutes: number | null;
+  running: number;
+  awaiting: number;
+  asOf: string;
+  line: string;
+  short: string;
+  health: { quiet: boolean; collectorTooOld: boolean; installations: ReadyInstallationHealth[] };
+};
+
+/**
+ * One poll of the ready read. Never throws for a response: `watch` says
+ * something different for each of these, and keeps polling after `failed`.
+ * `unchanged` is a 304 against the `etag` it was sent; `off` is a server
+ * where the read isn't switched on (404); `rejected` a token it didn't
+ * accept (401); `pro` an account that needs Pro for it (402).
+ */
+export type ReadyPoll =
+  | { kind: "ok"; read: ReadyRead; etag?: string }
+  | { kind: "unchanged" }
+  | { kind: "off" }
+  | { kind: "rejected" }
+  | { kind: "pro" }
+  | { kind: "failed"; reason: string };
+
+const READY_PHASES: readonly string[] = ["off", "running", "near", "called"];
+
+export async function readReady(apiBaseUrl: string, eventWriteToken: string, etag?: string, signal?: AbortSignal): Promise<ReadyPoll> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}/v1/tool-installations/ready`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${eventWriteToken}`,
+        ...(etag ? { "If-None-Match": etag } : {})
+      },
+      signal
+    });
+  } catch (error) {
+    return { kind: "failed", reason: error instanceof Error && error.name === "TimeoutError" ? "the request timed out" : "the server could not be reached" };
+  }
+  if (response.status === 304) return { kind: "unchanged" };
+  if (response.status === 404) return { kind: "off" };
+  if (response.status === 401) return { kind: "rejected" };
+  if (response.status === 402) return { kind: "pro" };
+  if (!response.ok) return { kind: "failed", reason: `the server answered HTTP ${response.status}` };
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    return { kind: "failed", reason: "the reply was not readable" };
+  }
+  const read = asReadyRead(body);
+  if (!read) return { kind: "failed", reason: "the reply was not a ready read" };
+  return { kind: "ok", read, etag: response.headers.get("etag") ?? undefined };
+}
+
+/** The fields `watch` relies on, checked; anything missing reads as a reply it can't use. */
+function asReadyRead(body: unknown): ReadyRead | undefined {
+  if (!body || typeof body !== "object") return undefined;
+  const value = body as Record<string, unknown>;
+  if (typeof value.phase !== "string" || !READY_PHASES.includes(value.phase)) return undefined;
+  const health = value.health && typeof value.health === "object" ? value.health as Record<string, unknown> : {};
+  const number = (field: unknown) => (typeof field === "number" ? field : null);
+  return {
+    phase: value.phase as ReadyPhase,
+    aboutMinutes: number(value.aboutMinutes),
+    likelyWithinMinutes: number(value.likelyWithinMinutes),
+    running: number(value.running) ?? 0,
+    awaiting: number(value.awaiting) ?? 0,
+    asOf: typeof value.asOf === "string" ? value.asOf : "",
+    line: typeof value.line === "string" ? value.line : "",
+    short: typeof value.short === "string" ? value.short : "",
+    health: {
+      quiet: health.quiet === true,
+      collectorTooOld: health.collectorTooOld === true,
+      installations: Array.isArray(health.installations)
+        ? (health.installations as unknown[]).filter((item): item is ReadyInstallationHealth => Boolean(item) && typeof item === "object")
+        : []
+    }
+  };
+}
