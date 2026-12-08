@@ -376,6 +376,7 @@ export type AscendaTelemetryEventType =
   | "subagent_stopped"
   | "supervision_interruption"
   | "supervision_wait_ended"
+  | "background_task_ended"
   | "permission_requested"
   | "permission_denied"
   | "context_pressure_high"
@@ -448,6 +449,13 @@ export type LinesChangedBucket = "0" | "1-10" | "10-50" | "50-200" | "200+";
 /** A prompt's length in four rough steps: up to 280 characters, 2,000, 8,000, and longer. */
 export type PromptSizeBucket = "s" | "m" | "l" | "xl";
 export type CommandClass = "test" | "lint" | "typecheck" | "build" | "run" | "git" | "install" | "unknown";
+/**
+ * What a command left running in the background was there to wait for:
+ * checks on this machine, a CI run elsewhere, a pull request merging, or
+ * anything else.
+ */
+export type BackgroundKind = "local_checks" | "ci" | "merge" | "other";
+
 export type CommandOutcome = "success" | "failure" | "cancelled" | "unknown";
 
 /**
@@ -833,6 +841,10 @@ export const EVENT_METADATA_DISCLOSURE: Readonly<Record<string, Disclosure>> = {
   waitMs: "waiting",
   waitEndedBy: "waiting",
   waitConfidence: "waiting",
+  // What a background command was for, one word from a closed list, and how
+  // long it ran. Never the command.
+  backgroundKind: "waiting",
+  runMs: "waiting",
   // How a turn ended: one word for why it stopped early, when a usage limit
   // lifts, and how many background tasks were still running. The session
   // sentence names all three.
@@ -1194,8 +1206,18 @@ export type AscendaEventMetadata = Record<string, string | number | boolean | nu
    * On `supervision_wait_ended`: milliseconds from the wait opening to the
    * hook that answered it, as inferred on the machine. See
    * {@link waitConfidence} for how far to trust it.
+   *
+   * On `background_task_ended`: the part of {@link runMs} the session spent
+   * idle with the task still running. Nobody was being waited for, so never
+   * add it to the other. Tasks that overlap each count the same idle time.
    */
   waitMs?: number;
+
+  /** On `background_task_ended`: what the command was there to wait for. */
+  backgroundKind?: BackgroundKind;
+
+  /** On `background_task_ended`: milliseconds from launch to finish. */
+  runMs?: number;
 
   /**
    * On `ai_turn_halted`: why the turn stopped, from the payload's own error
@@ -1366,6 +1388,8 @@ export const EVENT_METADATA_FIELDS = [
   "waitMs",
   "waitEndedBy",
   "waitConfidence",
+  "backgroundKind",
+  "runMs",
   "errorKind",
   "resumesAt",
   "backgroundTasks",
@@ -1594,6 +1618,9 @@ export const EVENT_WORKLOAD_CATEGORY: Record<AscendaTelemetryEventType, Workload
   // have fired after an answer. Same leg, same rule: overhead to be counted,
   // never a score.
   supervision_wait_ended: "supervision",
+  // A background command finished. Neutral: the time is the machine's, and
+  // counting it as supervision would charge a person for a CI queue.
+  background_task_ended: "neutral",
 
   // The agent asked to run a tool, and the auto-mode classifier refused one.
   // Claude Code's `PermissionRequest` and `PermissionDenied` hooks. Neutral,

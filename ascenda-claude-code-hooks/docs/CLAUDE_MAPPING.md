@@ -29,6 +29,9 @@ This adapter is the **primary Phase 1 source for `AIInteractionLoad`** and workf
 | SessionEnd (every reason) | `recovery_offline_period` (`activity: session_ended`, `sessionEndReason`) | neutral |
 | SubagentStart | `subagent_started` (`subagentId`, `subagentClass`) | neutral |
 | SubagentStop | `subagent_stopped` (`subagentId`, `subagentClass`) | neutral |
+| PostToolUse, command left in the background | `ai_tool_call_completed` (`outcome: unknown`, no duration) | supervision |
+| UserPromptSubmit, background test/lint/build finished | `editor_verification_activity` or `compile_error` | as in the foreground |
+| UserPromptSubmit, any background command finished | `background_task_ended` (`backgroundKind`, `outcome`, `runMs`, `waitMs`) | neutral |
 | PermissionRequest | `permission_requested` (`toolName`, `autonomyMode`) | neutral |
 | PermissionDenied (auto mode only) | `permission_denied` (`toolName`, `autonomyMode`) | neutral |
 

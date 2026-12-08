@@ -200,6 +200,7 @@ The same registry is used across ingest, aggregate writing, and telemetry report
 | ai_turn_halted | neutral |
 | subagent_started | neutral |
 | subagent_stopped | neutral |
+| background_task_ended | neutral |
 | approach_churn_detected | risk |
 | goal_drift_detected | risk |
 | progress_stalled | risk |

@@ -104,6 +104,10 @@ export function inferOutcome(input: Record<string, unknown>): CommandOutcome {
  *  - **failure** fires `PostToolUseFailure`: `error` (a string beginning
  *    `"Exit code N\n…"`) and `is_interrupt`, with no `tool_response` at all.
  *
+ * One exception to success: a command started in, or moved to, the
+ * background fires `PostToolUse` as soon as it launches. See
+ * {@link backgroundTaskId}.
+ *
  * Two deliberate judgements: `stderr` is not failure (successful calls
  * routinely carry it — shell notices, tool progress), and an interrupt is
  * `cancelled`, not `failure` — stopped work is not wrong work.
@@ -117,10 +121,24 @@ export function outcomeForHook(hookName: string, input: Record<string, unknown>)
 
   if (hookName === "PostToolUse") {
     if (getNested(input, ["tool_response", "interrupted"]) === true) return "cancelled";
+    // Handed to the background: the call returned, the command hasn't.
+    if (backgroundTaskId(input)) return "unknown";
     return "success";
   }
 
   return "unknown";
+}
+
+/**
+ * The id of the task a Claude Code tool call left running, or undefined when
+ * it left none. Bash reports `backgroundTaskId`, including for a command that
+ * was moved to the background partway. Monitor always runs there, and calls
+ * the same id `taskId`.
+ */
+export function backgroundTaskId(input: Record<string, unknown>): string | undefined {
+  const id = getNested(input, ["tool_response", "backgroundTaskId"])
+    ?? (input["tool_name"] === "Monitor" ? getNested(input, ["tool_response", "taskId"]) : undefined);
+  return typeof id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : undefined;
 }
 
 /** Local-only heuristic; callers must transmit the classification, never the text. */

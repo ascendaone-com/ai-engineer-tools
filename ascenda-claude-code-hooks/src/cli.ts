@@ -45,6 +45,7 @@ import { clearSentModelId, readSentModelId, recordSentModelId } from "@ascenda-o
 import type { CollectorState, DisclosureFamily, LiveBusEvent, TerminalStyle, WorkContext } from "@ascenda-one/tool-kit";
 import { AscendaClient } from "./ascendaClient.js";
 import { liveEventFor } from "./liveEvent.js";
+import { trackBackground } from "./backgroundTracker.js";
 import { trackWait } from "./waitTracker.js";
 import { countBackgroundTasks, stopFailureKind, usageLimitResumesAt } from "./stopPayload.js";
 import {
@@ -458,6 +459,9 @@ async function main(): Promise<void> {
   // The model follows the same rule: always on the opening event, then only
   // when the payload reports a different one.
   const mappedEvents = mapClaudeEvent(hookName, input, {
+    // A background command this hook reports as finished. Local file only,
+    // like the wait tracker below.
+    finishedTask: trackBackground(hookName, input),
     lastSentEffortLevel: readSentEffortLevel(CLAUDE_EFFORT_STATE_AGENT, effortSessionId),
     lastSentModelId: readSentModelId(CLAUDE_EFFORT_STATE_AGENT, effortSessionId)
   });

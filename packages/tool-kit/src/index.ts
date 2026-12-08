@@ -1,5 +1,6 @@
 export { classifyCommand, isVerificationCommand } from "./commandClassifier";
 export { classifyGitAction, isReworkGitAction } from "./gitActionClassifier";
+export { classifyBackgroundKind } from "./backgroundKind";
 export { classifyWorkMilestone, classifyMcpWorkMilestone, invitesDebrief } from "./workMilestoneClassifier";
 export { shellCommandFacts } from "./shellFacts";
 export { autonomyBand } from "./autonomyBand";
@@ -17,7 +18,7 @@ export {
   utcOffsetMinutesAt,
   localHourAt,
 } from "./afterHours";
-export { getString, getNumber, getNested, getNestedString, getNestedNumber, inferOutcome, outcomeForHook, looksLikeCorrection, mintIdempotencyKey } from "./payload";
+export { getString, getNumber, getNested, getNestedString, getNestedNumber, inferOutcome, outcomeForHook, backgroundTaskId, looksLikeCorrection, mintIdempotencyKey } from "./payload";
 export { COLLECTOR_PLATFORM, detectCollectorPlatform } from "./collectorPlatform";
 export type { CollectorPlatform, PlatformProbe } from "./collectorPlatform";
 export { COLLECTOR_VERSION, UNRELEASED_COLLECTOR_VERSION, describeCollectorVersion } from "./collectorVersion";
