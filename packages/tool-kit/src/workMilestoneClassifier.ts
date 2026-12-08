@@ -31,7 +31,11 @@ export function classifyWorkMilestone(command: string | undefined | null): WorkM
   // `gh pr merge` completes the work. Tested before `gh pr create` because a
   // command doing both (`gh pr create ... && gh pr merge ...`) has ended at the
   // merge, and reporting it as an opening would understate what happened.
-  if (heads.some((head) => /^gh\s+pr\s+merge\b/.test(head))) return "pr_merged";
+  //
+  // Not with `--auto`: that asks GitHub to merge once the requirements are met,
+  // and succeeds straight away whether or not they are. `--disable-auto` takes
+  // the request back. Neither says the work is merged.
+  if (heads.some((head) => /^gh\s+pr\s+merge\b/.test(head) && !/\s--(disable-)?auto\b/.test(head))) return "pr_merged";
 
   // `gh issue close` ends a ticket without any PR being involved — the case
   // Hamada's "end of a ticket" names most directly.

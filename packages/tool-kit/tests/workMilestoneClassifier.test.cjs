@@ -23,7 +23,7 @@ test("opening a PR is a handoff, recorded but not a completion", () => {
 
 test("a command that opens and merges has ended at the merge", () => {
   assert.equal(
-    classifyWorkMilestone("gh pr create --fill && gh pr merge --auto --squash"),
+    classifyWorkMilestone("gh pr create --fill && gh pr merge --squash"),
     "pr_merged"
   );
 });

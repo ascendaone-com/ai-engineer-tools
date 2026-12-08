@@ -35,7 +35,28 @@ subagents and monitors still running when the turn stopped. A turn can end
 while its work carries on, and this is how the event says so. Older Claude
 Code builds that don't list background tasks send no count at all.
 
-The pairing disclosure names both additions.
+### Waiting on CI, a merge or a long test run
+
+When a background command finishes and wakes the agent, the hooks send
+`background_task_ended`. `backgroundKind` says what it was for:
+`local_checks`, `ci`, `merge` or `other`. `runMs` is how long it ran, and
+`waitMs` is how much of that your agent spent idle. The label is picked on
+your machine and the command stays there.
+
+It works with `gh pr checks --watch`, `gh run watch`, `gh pr merge`, polling
+loops built on them, and scripts with names like `ci-wait.sh`. A command that
+finishes while the agent is busy with something else sends nothing.
+
+### Background results are recorded when they're known
+
+- A background test, lint or build reports pass or fail when it finishes. It
+  used to count as a pass the moment it launched.
+- `gh pr merge --auto` doesn't count as a merge. It only asks GitHub to merge
+  later.
+- A background command finishing isn't counted as you coming back. Time spent
+  on a CI run could show up as time the agent waited for you.
+
+The pairing disclosure names all of these additions.
 
 If you installed the hooks with `setup`, run `setup` again to get this
 release's hook code. Plugin installs pick it up on their daily sync.

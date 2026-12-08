@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { ascendaHome } from "@ascenda-one/tool-kit";
-import { getToolName, notificationKind, readSubagentId } from "./mapClaudeEvent.js";
+import { getToolName, isTaskNotificationPrompt, notificationKind, readSubagentId } from "./mapClaudeEvent.js";
 import { getString } from "./safeExtract.js";
 import type { ClaudeHookEventName, ClaudeHookInput, MappedAscendaEvent } from "./types.js";
 
@@ -198,6 +198,13 @@ export function advanceWait(previous: WaitState, hookName: ClaudeHookEventName, 
       break;
     }
     case "UserPromptSubmit": {
+      // A background task finishing also arrives as a prompt. Nobody typed it,
+      // so it answers nothing. The agent is working again, which ends the idle
+      // pause, but the person didn't end it and no length is sent.
+      if (isTaskNotificationPrompt(getString(input, ["prompt", "userPrompt", "message"]))) {
+        delete state.waits.idle_prompt;
+        break;
+      }
       for (const kind of ANSWERABLE) close(kind, "prompt_submitted", "upper_bound");
       close("question", "prompt_submitted", "upper_bound");
       close("idle_prompt", "prompt_submitted", "inferred");

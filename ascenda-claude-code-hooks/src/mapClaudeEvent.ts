@@ -1,6 +1,7 @@
-import { classifyCommand, classifyGitAction, isVerificationCommand, isReworkGitAction, classifyWorkMilestone, classifyMcpWorkMilestone, invitesDebrief, classifyModelClass, classifyEffortClass, claudeCodeModelRoute, modelFieldsFor, withModelOnChange, deriveBranchHashForCwd, deriveForgeKeysForCwd, deriveAccountKey, promptSizeMetadata } from "@ascenda-one/tool-kit";
+import { backgroundTaskId, classifyCommand, classifyGitAction, isVerificationCommand, isReworkGitAction, classifyWorkMilestone, classifyMcpWorkMilestone, invitesDebrief, classifyModelClass, classifyEffortClass, claudeCodeModelRoute, modelFieldsFor, withModelOnChange, deriveBranchHashForCwd, deriveForgeKeysForCwd, deriveAccountKey, promptSizeMetadata } from "@ascenda-one/tool-kit";
 import type { AutonomyMode, SessionEndReason, SubagentClass } from "@ascenda-one/tool-contract";
 import { CLAUDE_HOST, ClaudeHookEventName, ClaudeHookInput, MappedAscendaEvent, claudeRuntime } from "./types.js";
+import type { FinishedTask } from "./backgroundTracker.js";
 import { countBackgroundTasks, stopFailureKind, usageLimitResumesAt } from "./stopPayload.js";
 import { bucketDurationMs, bucketLinesChanged, getNested, getNestedNumber, getNestedString, getNumber, getString, outcomeForHook, looksLikeCorrection } from "./safeExtract.js";
 
@@ -31,7 +32,8 @@ export function mapClaudeEvent(
   input: ClaudeHookInput,
   options: ClaudeMapOptions = {}
 ): MappedAscendaEvent[] {
-  const events = withModel(hookName, input, withEffort(hookName, input, mapEvent(hookName, input), options.lastSentEffortLevel), options);
+  const mapped = options.finishedTask ? mapFinishedTask(options.finishedTask, input) : mapEvent(hookName, input);
+  const events = withModel(hookName, input, withEffort(hookName, input, mapped, options.lastSentEffortLevel), options);
   // Hooks with no catalog counterpart are the common case on the hot path;
   // don't touch the filesystem to decorate an empty list.
   if (events.length === 0) return events;
@@ -58,6 +60,8 @@ export type ClaudeMapOptions = {
   lastSentEffortLevel?: string;
   /** The model slug last sent for this session, if any. */
   lastSentModelId?: string;
+  /** The background command this hook reports as finished, if it does. */
+  finishedTask?: FinishedTask;
   /** The environment the route is read from. Defaults to this process's,
    * which is the one Claude Code started the hook with. */
   env?: NodeJS.ProcessEnv;
@@ -554,6 +558,13 @@ function mapPostToolUse(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
     }];
   }
 
+  // Left running in the background: launched, with no result yet. The finish
+  // sends one (see `mapFinishedTask`). No duration either, since the hook only
+  // timed the launch.
+  if (backgroundTaskId(input)) {
+    return [{ eventType: "ai_tool_call_completed", severity: "low", metadata: { toolName: safeToolName, commandClass, outcome, ...autonomy } }];
+  }
+
   if (toolName?.toLowerCase() === "bash" && isVerificationCommand(commandClass)) {
     return [{ eventType: "editor_verification_activity", severity: "low", metadata: { toolName: safeToolName, commandClass, outcome, durationBucket: bucketDurationMs(durationMs), activity: "ai_test_or_build_run", ...autonomy } }];
   }
@@ -580,6 +591,40 @@ function mapPostToolUse(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
       ...(milestoneKind !== undefined ? { milestoneKind } : {})
     }
   }];
+}
+
+/**
+ * A background command finished. A test, lint or build reports its result
+ * here, as the same event it would have sent in the foreground; one that was
+ * stopped proved nothing and reports none.
+ *
+ * `background_task_ended` goes last. The CLI stops at the first send that
+ * isn't accepted, so an ingest that doesn't know the type can't cost the
+ * result ahead of it. It carries the git action or milestone too, which the
+ * launch couldn't claim.
+ */
+function mapFinishedTask(task: FinishedTask, input: ClaudeHookInput): MappedAscendaEvent[] {
+  const { outcome, commandClass, kind, runMs, waitMs } = task;
+  const common = { toolName: sanitiseToolName(task.toolName), commandClass, outcome, ...autonomyModeMetadata(input) };
+  const durationBucket = bucketDurationMs(runMs);
+  const events: MappedAscendaEvent[] = [];
+  if (task.toolName?.toLowerCase() === "bash" && isVerificationCommand(commandClass)) {
+    if (outcome === "success") events.push({ eventType: "editor_verification_activity", severity: "low", metadata: { ...common, durationBucket, activity: "ai_test_or_build_run" } });
+    if (outcome === "failure") events.push({ eventType: "compile_error", severity: "medium", metadata: { ...common, durationBucket, reason: "test_failure" } });
+  }
+  events.push({
+    eventType: "background_task_ended",
+    severity: "low",
+    metadata: {
+      ...common,
+      backgroundKind: kind,
+      runMs,
+      ...(waitMs !== undefined ? { waitMs } : {}),
+      ...(outcome === "success" && task.gitAction ? { gitAction: task.gitAction } : {}),
+      ...(outcome === "success" && task.milestoneKind ? { milestoneKind: task.milestoneKind } : {})
+    }
+  });
+  return events;
 }
 
 function mapPreCompact(input: ClaudeHookInput): MappedAscendaEvent[] {
