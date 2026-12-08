@@ -20,7 +20,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "compile": "tsc -p ./",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test --require ../../scripts/testIsolation.cjs tests/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.5.0"

@@ -111,7 +111,11 @@ test("a read-only tool and a non-tool hook are not snapshotted", async () => {
     const repo = makeRepo();
     assert.equal((await call("PostToolUse", repo, { toolName: "Read" })).result, "read_only_tool");
     assert.equal((await call("Stop", repo)).result, "not_a_tool_hook");
-    assert.equal((await call("PostToolUse", os.tmpdir())).result, "not_a_repo");
+    // A fresh directory, not the temp root: the throwaway HOME the suite runs
+    // under lives in the temp root, and a folder that contains HOME's cloud
+    // folders is refused earlier, as offloadable.
+    const plain = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "ascenda-capture-plain-")));
+    assert.equal((await call("PostToolUse", plain)).result, "not_a_repo");
   } finally {
     setCaptureEnabled(false);
   }

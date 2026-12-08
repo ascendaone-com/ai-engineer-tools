@@ -9,7 +9,7 @@
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "node --test"
+    "test": "node --test --require ../../scripts/testIsolation.cjs"
   },
   "devDependencies": {
     "@types/node": "^20.14.10",
