@@ -58,7 +58,7 @@ import {
   resolveToolInstallationId
 } from "./config.js";
 import type { ResolvedInstallationId } from "./config.js";
-import { isNewSessionStart, mapClaudeEvent, milestoneInviting, sentEffortLevel, sentModelId } from "./mapClaudeEvent.js";
+import { isNewSessionStart, isTaskNotificationPrompt, mapClaudeEvent, milestoneInviting, sentEffortLevel, sentModelId } from "./mapClaudeEvent.js";
 
 /** The agent name the effort state file is keyed under in the state directory. */
 const CLAUDE_EFFORT_STATE_AGENT = "claude";
@@ -676,6 +676,8 @@ async function emitLive(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
       : undefined;
     const queued = promptSource === undefined ? undefined : promptSource === "queued";
 
+    const fromBackground = isTaskNotificationPrompt(prompt);
+
     const backgroundTasks = event === "stop" ? countBackgroundTasks(input) : undefined;
     // Only StopFailure says why (P-D64.1). A `halted` from the idle prompt
     // carries no errorKind.
@@ -720,6 +722,7 @@ async function emitLive(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
       event,
       ...(prompt !== undefined ? { sizeBucket: bucketPromptSize(prompt) } : {}),
       ...(queued !== undefined ? { queued } : {}),
+      ...(fromBackground ? { fromBackground: true as const } : {}),
       ...(backgroundTasks !== undefined ? { backgroundTasks } : {}),
       ...(hookSet !== undefined ? { hookSet } : {}),
       ...(viaPlugin === true ? { viaPlugin } : {}),
