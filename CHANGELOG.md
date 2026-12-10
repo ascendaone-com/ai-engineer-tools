@@ -10,6 +10,20 @@ Rules for what goes in a section: what a user of the CLIs, the extension or
 the plugin will notice, in their terms. Nothing about backend state, deploy
 targets, error counts or internal resource names — this repository is public.
 
+## v0.1.51
+
+Claude Code's hooks now tell the Ascenda Flow app when a background task has
+reported back.
+
+### A long run keeps its clock
+
+When a build or a test suite finishes and wakes the agent, the app can carry on
+timing the same run. It used to look like a new prompt, so a run 40 minutes in
+could show about three minutes left.
+
+The signal gains one field, `fromBackground`. It's `true` or absent, and it
+stays on your machine. You'll need a Flow app build that reads it.
+
 ## v0.1.50
 
 The Claude Code hooks now report how a turn ended, not only that it did.
