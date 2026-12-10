@@ -5,11 +5,10 @@
 // tests below are pure, but the package's own CLI is not, and a test that
 // grows into calling it should not silently start writing to a developer's
 // real home. Same file, same reason, as ascenda-claude-code-hooks.
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
 
-process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), "ascenda-test-home-"));
+// The throwaway HOME, and a clean slate of ASCENDA_* variables, come from the
+// shared preload. Everything below is this suite's own.
+require("../../scripts/testIsolation.cjs");
 
 // Codex reads its user files from here when it is set, and so does setup.
 // Cleared so a run on a machine that sets it still writes under the
