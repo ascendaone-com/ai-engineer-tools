@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { AGENT_PROCESS, consumeTurnDurationMs, deliverHookEvents, flushHookOutbox, OUTBOX_FLUSH_COMMAND, emitLiveSignal, findAgentPid, isCliAgentManagementCommand, stampLastHook, recordTurnStart, readTurnPromptId, refreshCliAgentHooks, runCliAgentSetup, readSentModelId, recordSentModelId, clearSentModelId } from "@ascenda-one/tool-kit";
+import { runCaptureCommand, AGENT_PROCESS, consumeTurnDurationMs, deliverHookEvents, flushHookOutbox, OUTBOX_FLUSH_COMMAND, emitLiveSignal, findAgentPid, isCliAgentManagementCommand, stampLastHook, recordTurnStart, readTurnPromptId, refreshCliAgentHooks, runCliAgentSetup, readSentModelId, recordSentModelId, clearSentModelId } from "@ascenda-one/tool-kit";
 import { isSuggestionsOnlyStop, mapCodexEvent, sentModelId } from "./mapCodexEvent.js";
 import { liveSignalFor } from "./liveSignal.js";
+import { captureForCodexHook } from "./capture.js";
 import { SETUP } from "./setup.js";
 import { ASCENDA_TOOL_TYPE, CODEX_HOST, CodexHookEventName, CodexHookInput } from "./types.js";
 
@@ -25,6 +26,12 @@ async function main(): Promise<void> {
     return;
   }
   const command = process.argv[2];
+  // Local per-call file capture: on, off, status, report. No stdin. One
+  // switch for the whole machine, shared with the other agents' hooks.
+  if (command === "capture") {
+    managementExitCode = await runCaptureCommand(process.argv.slice(3), "ascenda-codex-hook");
+    return;
+  }
   if (isCliAgentManagementCommand(command)) {
     managementExitCode = await runCliAgentSetup(process.argv.slice(2), SETUP);
     return;
@@ -32,11 +39,15 @@ async function main(): Promise<void> {
 
   const hookName = command as CodexHookEventName | undefined;
   if (!hookName) {
-    console.error("Usage: ascenda-codex-hook <CodexHookEventName> | setup | status | uninstall");
+    console.error("Usage: ascenda-codex-hook <CodexHookEventName> | capture | setup | status | uninstall");
     return;
   }
 
   const input = await readJsonFromStdin();
+  // Per-call file capture: local, off by default, before anything that can
+  // fail on pairing or the network. Nothing it computes goes on an event.
+  // Never throws.
+  await captureForCodexHook(hookName, input);
   const sessionId = typeof input.session_id === "string" ? input.session_id : undefined;
 
   let turnDurationMs: number | undefined;

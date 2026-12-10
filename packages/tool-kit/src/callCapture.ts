@@ -51,10 +51,25 @@ import { ascendaHome } from "./tokenStore";
 /** `on` forces capture on, `off` forces it off; unset defers to the switch file. */
 export const CALL_CAPTURE_ENV_VAR = "ASCENDA_CALL_CAPTURE";
 
-/** Tools that cannot write a file. A call to one is not snapshotted. */
+/**
+ * Tools that cannot write a file, lower-cased, across the agents wired in. A
+ * call to one is not snapshotted. Claude Code: Read, Glob, Grep, LS,
+ * NotebookRead, WebFetch, WebSearch, TodoWrite, ToolSearch. Codex: view_image,
+ * web_search, update_plan, and its read tools. Cursor: Read, Grep, Glob, LS,
+ * ReadLints, codebase and file search. An unknown name is snapshotted: missing
+ * a write costs more than one snapshot.
+ */
 export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
-  "Read", "Glob", "Grep", "LS", "NotebookRead", "WebFetch", "WebSearch", "TodoWrite", "ToolSearch"
+  "read", "glob", "grep", "ls", "notebookread", "webfetch", "websearch", "todowrite", "toolsearch",
+  "view_image", "web_search", "update_plan", "read_file", "list_dir", "grep_files",
+  "readlints", "read_lints", "codebase_search", "file_search", "list_directory", "glob_file_search"
 ]);
+
+/** True for a tool in {@link READ_ONLY_TOOLS}, ignoring case and a `functions.` namespace. */
+export function isReadOnlyTool(toolName: string | undefined): boolean {
+  if (!toolName) return false;
+  return READ_ONLY_TOOLS.has(toolName.replace(/^functions\./i, "").toLowerCase());
+}
 
 /** A PreToolUse within this long of the repository's last snapshot is skipped. */
 export const PRE_SKIP_WINDOW_MS = 3_000;
@@ -759,7 +774,7 @@ export async function runCallCapture(input: CaptureInput, opts: { now?: Date; en
     if (!captureEnabled(opts.env)) return done("disabled");
     const hook = input.hook;
     if (hook !== "PreToolUse" && hook !== "PostToolUse" && hook !== "PostToolUseFailure") return done("not_a_tool_hook");
-    if (input.toolName && READ_ONLY_TOOLS.has(input.toolName)) return done("read_only_tool");
+    if (isReadOnlyTool(input.toolName)) return done("read_only_tool");
     if (!input.cwd || !path.isAbsolute(input.cwd)) return done("no_cwd");
     const now = opts.now ?? new Date();
     const kind = hook === "PreToolUse" ? "between" : "call";
