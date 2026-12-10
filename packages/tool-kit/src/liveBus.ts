@@ -186,6 +186,13 @@ export interface LiveBusSignal {
    */
   queued?: boolean;
   /**
+   * This turn was started by a background task reporting back, with nobody
+   * typing. Only meaningful on `prompt_submitted`, and only Claude Code can
+   * tell. `true` or absent. The app uses it to keep timing the run that
+   * started the task, where a typed prompt starts a new one.
+   */
+  fromBackground?: true;
+  /**
    * Background tasks still running when the turn stopped. Only meaningful on
    * `stop`, and only some tools can know it: absent means "not known", which
    * listeners read as zero. Non-zero means the session isn't finished, so a
@@ -382,6 +389,7 @@ function onTheWire(signal: LiveBusSignal): LiveBusSignal {
   const out: Record<string, unknown> = { ...signal };
   if ("hookSet" in out && !isHookSet(out.hookSet)) delete out.hookSet;
   if ("viaPlugin" in out && out.viaPlugin !== true) delete out.viaPlugin;
+  if ("fromBackground" in out && out.fromBackground !== true) delete out.fromBackground;
   return out as unknown as LiveBusSignal;
 }
 

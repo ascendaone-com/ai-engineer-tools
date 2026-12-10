@@ -84,6 +84,15 @@ test("Stop counts the background tasks still running", async () => {
   assert.deepEqual(signal, { tool: "claude_code", session: "s1", event: "stop", backgroundTasks: 2 });
 });
 
+test("a background task reporting back is told apart from a typed prompt", async () => {
+  const [reported, typed] = await linesFor([
+    ["UserPromptSubmit", { session_id: "s1", prompt: "<task-notification>\n<task-id>task-001</task-id>\n</task-notification>" }],
+    ["UserPromptSubmit", { session_id: "s2", prompt: "run the tests" }]
+  ]);
+  assert.equal(reported.fromBackground, true);
+  assert.equal("fromBackground" in typed, false);
+});
+
 test("Stop with an empty list says zero, and an older payload says nothing", async () => {
   const [empty, older] = await linesFor([
     ["Stop", { session_id: "s1", background_tasks: [] }],
