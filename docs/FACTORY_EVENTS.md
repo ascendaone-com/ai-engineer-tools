@@ -3,9 +3,11 @@
 A proposed format for what happens to a piece of work as it moves through a
 software factory: it entered a stage, it waited, it came back, it merged.
 
-This is a v0 proposal. Nothing in this repository emits it yet. It's written
-down so people who run factories, or build views on them, can say what's wrong
-with it before anything depends on it. Open an issue.
+We're building this for the Flow app, which needs to show where a change's
+time went, and we're building it privacy first: the format carries what
+happened to the work and never the work. It's v0, and nothing in this
+repository emits it yet. If you run a factory or build views on one, open an
+issue and say what's missing.
 
 The [agent event format](./EVENT_FORMAT.md) records one agent session: prompts,
 tool calls, approvals. Factory events sit a layer above. They follow the work
