@@ -24,3 +24,9 @@ gap here is the agent's hook set, not something we infer around.
 | Quit mid-turn ends the session | yes | no hook | yes | yes | no hook |
 
 Each package's README lists its events in full.
+
+## Above the session
+
+These events follow one agent session. [Factory events](./FACTORY_EVENTS.md)
+is a proposal for the layer above: a piece of work moving through stages,
+waiting, and merging. Nothing emits it yet.
