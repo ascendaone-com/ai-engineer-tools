@@ -244,6 +244,22 @@ step with a missing token **warns and skips**, so a release that lost its
 secrets in the move goes green having published nothing. Confirm all three are
 present before the first tag under the new owner.
 
+### A tag on a `[skip ci]` commit starts no release
+
+GitHub skips every push-triggered workflow when the pushed commit's message
+contains `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actions]`,
+`[actions skip]`). That includes tag pushes, so a tag on such a commit
+starts no release run at all: no failure and no run in the list. A squash
+merge takes its message from the PR, so the marker comes with it. Check
+before tagging:
+
+```bash
+git log -1 --format=%B <commit> | grep -Ei '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]'
+```
+
+If it matches, delete the tag (nothing was published) and tag a later commit
+without the marker. Re-pushing the same tag to the same commit is skipped again.
+
 ### A rerun cannot recreate an existing GitHub Release
 
 `gh release create` fails with *"a release with the same tag name already
