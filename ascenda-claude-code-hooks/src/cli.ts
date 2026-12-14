@@ -67,6 +67,7 @@ import { ASCENDA_TOOL_TYPE, ClaudeHookEventName, claudeRuntime, ClaudeHookInput,
 import { stampLastHook } from "./hookHealth.js";
 import { pendingPluginHookSetNotice } from "./pluginHookSet.js";
 import { doctorRow, localSignalLines } from "./liveDoctor.js";
+import { describePluginOverlap, pendingPluginOverlapNotice, shouldStandDownForPlugin, stampPluginHookSeen } from "./pluginOverlap.js";
 
 const INTENTION_INVITE =
   "Ascenda tip: if it's natural, you can ask what would make this session " +
@@ -300,7 +301,7 @@ async function runObject(argv: string[]): Promise<number> {
  * this per prompt and per tool call); the lowercase management commands are
  * what a human types. Hook names are capitalised, so the two cannot collide.
  */
-const MANAGEMENT_COMMANDS = new Set(["setup", "install", "status", "uninstall", "-h", "--help"]);
+const MANAGEMENT_COMMANDS = new Set(["setup", "install", "status", "uninstall", "remove-hooks", "-h", "--help"]);
 
 async function main(): Promise<void> {
   const command = process.argv[2];
@@ -374,13 +375,19 @@ async function main(): Promise<void> {
   }
   if (!isClaudeHookEventName(command)) {
     throw new Error(
-      `Unknown command "${command}". Expected a Claude Code hook name, "pair", "join", "squadron", "object", "doctor", "watch", "setup", "status" or "uninstall".`
+      `Unknown command "${command}". Expected a Claude Code hook name, "pair", "join", "squadron", "object", "doctor", "watch", "setup", "status", "uninstall" or "remove-hooks".`
     );
   }
   const hookName: ClaudeHookEventName = command;
   // First, and unconditionally: "has Claude Code ever run this hook" is the
   // question a silent install could not answer. See hookHealth.ts.
   stampLastHook(hookName);
+  // One copy per event when the plugin and `setup` both register the hooks:
+  // the plugin's runs stamp that they ran, and setup's stands down while
+  // they do. Before anything else, so a stood-down run sends, signals and
+  // prints nothing. See pluginOverlap.ts.
+  if (process.env.CLAUDE_PLUGIN_ROOT) stampPluginHookSeen();
+  else if (shouldStandDownForPlugin(hookName)) return;
   // At most once a day, brings a `setup` install's registration up to the
   // events this bundle handles. Local files only, nothing printed; see
   // hookRefresh.ts in tool-kit. The path check first, so a plugin or npx run
@@ -436,7 +443,7 @@ async function main(): Promise<void> {
 
   // Also a local read: the background sender fetched the release manifest,
   // and this only compares. See releaseCheck.ts in tool-kit.
-  const release = pendingUpdateNotice(hookName, input) ?? await pendingPluginNotice(hookName, input);
+  const release = pendingUpdateNotice(hookName, input) ?? await pendingPluginNotice(hookName, input) ?? await pendingOverlapNotice(hookName, input);
   if (release) contextParts.push(release.text);
 
   if (contextParts.length > 0) {
@@ -851,6 +858,21 @@ function writeStdout(text: string): Promise<void> {
  * a `/health` that returns 200 while ingest 403s is exactly the reassurance
  * that made this bug expensive.
  */
+/**
+ * The plugin's note for a machine where `setup` registered the hooks too.
+ * A setup bundle from before the stand-down rule keeps sending, and only the
+ * plugin's copy is new enough to say so. See pluginOverlap.ts.
+ */
+async function pendingOverlapNotice(hookName: ClaudeHookEventName, input: ClaudeHookInput): Promise<{ text: string; markShown: () => void } | undefined> {
+  if (hookName !== "SessionStart" || !isNewSessionStart(input) || !process.env.CLAUDE_PLUGIN_ROOT) return undefined;
+  try {
+    const { setupPluginOverlap } = await import("./setup.js");
+    return pendingPluginOverlapNotice(setupPluginOverlap(process.env.CLAUDE_PROJECT_DIR ?? process.cwd()));
+  } catch {
+    return undefined;
+  }
+}
+
 async function runDoctor(): Promise<void> {
   const ui = terminalStyle();
   const lines: string[] = [ui.bold("Ascenda doctor"), ""];
@@ -872,6 +894,16 @@ async function runDoctor(): Promise<void> {
     lines.push(`  ${ui.bold(versionLines[0].trim())}`, ...versionLines.slice(1), "");
   } catch (error) {
     lines.push(`  Hook versions         (could not be checked: ${error instanceof Error ? error.message : String(error)})`, "");
+  }
+  try {
+    const { setupPluginOverlap } = await import("./setup.js");
+    const overlap = setupPluginOverlap(process.env.CLAUDE_PROJECT_DIR ?? process.cwd());
+    if (overlap) {
+      const [what, fix] = describePluginOverlap(overlap, (file) => tidyHomePath(file, os.homedir()));
+      lines.push(`  ${ui.mark("warn")} ${ui.bold("Registered twice")}  ${what}`, `    ${ui.cyan(fix)}`, "");
+    }
+  } catch {
+    // The rest of doctor stands without it.
   }
   const unpaired = localOnlyInstall();
   lines.push(`  ${ui.bold("Local events")}  ${describeEventLog(resolveEventLog({ localOnly: unpaired }), "npx @ascenda-one/claude-code-hooks setup")}`, "");

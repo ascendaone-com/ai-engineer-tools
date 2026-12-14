@@ -12,6 +12,8 @@ import { claudeConfigDir, credentialsFilePath, hookBinPath, selfCommand, hookBun
 import type { MachineCredentials } from "./paths.js";
 import { ASCENDA_TOOL_TYPE } from "./types.js";
 import { quotaSnapshotPath } from "./quotaSnapshot.js";
+import { describePluginOverlap, enabledAscendaPlugin, pluginOverlap, REMOVE_HOOKS_COMMAND } from "./pluginOverlap.js";
+import type { PluginOverlap } from "./pluginOverlap.js";
 import { statuslineChainPath, readChain } from "./statusline.js";
 import type { StatusLineSetting } from "./statusline.js";
 
@@ -113,7 +115,7 @@ type Options = {
   captureQuota?: boolean;
   /** `--hook-refresh` (true) or `--no-hook-refresh` (false). Absent leaves the saved setting alone. */
   hookRefresh?: boolean;
-  action: "install" | "status" | "uninstall" | "help";
+  action: "install" | "status" | "uninstall" | "remove-hooks" | "help";
 };
 
 const USAGE = `ascenda-claude-hook setup — wire Claude Code to Ascenda telemetry
@@ -123,10 +125,14 @@ const USAGE = `ascenda-claude-hook setup — wire Claude Code to Ascenda telemet
   npx @ascenda-one/claude-code-hooks doctor
   npx @ascenda-one/claude-code-hooks pair [--tool-type <type>]
   npx @ascenda-one/claude-code-hooks uninstall
+  npx @ascenda-one/claude-code-hooks remove-hooks
   npx @ascenda-one/claude-code-hooks object <purpose> [--undo]
 
   doctor  prints the send journal, outbox and one live round trip
   pair    prints a code to paste into the app, then waits for confirmation
+  remove-hooks
+          takes setup's hook entries out of Claude Code's settings and keeps
+          the pairing: for a machine that uses the Ascenda plugin
   object  stop being counted for a purpose your organisation counts unless
           you object, from the next report; --undo reverses it
 
@@ -169,6 +175,7 @@ export async function runSetup(argv: string[]): Promise<number> {
   }
   if (options.action === "status") return await printStatus(options);
   if (options.action === "uninstall") return uninstall(options);
+  if (options.action === "remove-hooks") return removeHooks(options);
 
   const apiBaseUrl = (options.apiBaseUrl ?? readCredentials()?.apiBaseUrl ?? DEFAULT_API_BASE_URL).replace(/\/$/, "");
 
@@ -282,6 +289,13 @@ export async function runSetup(argv: string[]): Promise<number> {
     }
   }
 
+  const overlap = options.dryRun ? undefined : setupPluginOverlap(options.projectDir);
+  if (overlap) {
+    row("warn", "plugin", `the ${overlap.plugin.name} plugin registers these hooks too.`);
+    detail("", "While its hooks run, setup's copy stands down, so each event is sent once.");
+    detail("", `To use only the plugin: ${REMOVE_HOOKS_COMMAND}`);
+  }
+
   if (chosenLocal) {
     row("info", "pairing", `none, as asked ${ui.dim("(--no-pair)")}`);
   } else if (unpaired) {
@@ -370,6 +384,9 @@ function parseArgs(argv: string[]): Options {
         break;
       case "uninstall":
         options.action = "uninstall";
+        break;
+      case "remove-hooks":
+        options.action = "remove-hooks";
         break;
       case "--api-base-url":
         options.apiBaseUrl = next();
@@ -852,6 +869,27 @@ export function registrationSummary(projectDir: string): { file: string; scope: 
   return found;
 }
 
+/** Every settings file setup may have written for `projectDir`, under the active Claude config folder. */
+function setupSettingsFiles(projectDir: string): string[] {
+  return [
+    settingsPath({ scope: "user", projectDir } as Options),
+    settingsPath({ scope: "project", projectDir } as Options),
+    homeProjectSettingsPath()
+  ];
+}
+
+/**
+ * setup's registrations that the enabled Ascenda plugin also makes, for
+ * `doctor`, `status` and `setup`. See pluginOverlap.ts.
+ */
+export function setupPluginOverlap(projectDir: string): PluginOverlap | undefined {
+  return pluginOverlap({
+    projectDir,
+    files: setupSettingsFiles(projectDir),
+    registered: (file) => ourHookSets(readSettingsFile(file)).keys()
+  });
+}
+
 // ---------------------------------------------------------------- refresh ---
 
 /** The key this adapter's registrations are recorded under (hookRefresh.ts). */
@@ -987,6 +1025,13 @@ async function printStatus(options: Options): Promise<number> {
     ? `off (${refreshOff})`
     : `on, once a day from the installed bundle${lastRefresh ? ` (last checked ${describeAge(Date.now() - Date.parse(lastRefresh.checkedAt))})` : " (not checked yet)"}`}`);
 
+  const overlap = setupPluginOverlap(options.projectDir);
+  if (overlap) {
+    const [what, fix] = describePluginOverlap(overlap);
+    console.log(`plugin         ${what}`);
+    console.log(`               ${fix}`);
+  }
+
   if (stale.length) {
     console.log(`stale hooks    ${stale.length} not pointing at the installed binary — each one fails silently per event:`);
     for (const command of stale) console.log(`               ${command}`);
@@ -1018,7 +1063,7 @@ async function printStatus(options: Options): Promise<number> {
   // user` check that finds only project hooks still reports them missing.
   const wired = registered === HOOK_EVENTS.length
     || (options.scope === "project" && elsewhere?.registered === HOOK_EVENTS.length);
-  const healthy = credentials?.toolInstallationId && wired && fs.existsSync(binary) && !stale.length && !node?.problem;
+  const healthy = credentials?.toolInstallationId && wired && fs.existsSync(binary) && !stale.length && !node?.problem && !overlap;
   return healthy ? 0 : 1;
 }
 
@@ -1079,6 +1124,52 @@ function uninstall(options: Options): number {
     ? "this install was never paired, so there is no token here and nothing to revoke"
     : `tokens left in ${path.join(ascendaHome(), "tokens")} — revoke in the Ascenda app to invalidate them`);
   return 0;
+}
+
+/**
+ * Takes setup's hook entries out of Claude Code's settings and leaves the
+ * rest: the pairing, the token, the installed bundle (the plugin's launcher
+ * runs it until its own copy lands), the status line and anyone else's hooks.
+ * `uninstall` is the wrong tool for a plugin user, because it also clears the
+ * pairing the plugin's hooks send with.
+ *
+ * Every file setup may have written for this project, under the active
+ * config folder. Another Claude profile folder is left alone unless the
+ * plugin is enabled there too, because there setup's entries may be the
+ * only ones.
+ */
+function removeHooks(options: Options): number {
+  const files = setupSettingsFiles(options.projectDir);
+  for (const profileDir of extraClaudeProfileDirs()) {
+    if (enabledAscendaPlugin(options.projectDir, profileDir)) files.push(path.join(profileDir, "settings.json"));
+  }
+  const seen = new Set<string>();
+  let removed = 0;
+  let failed = false;
+  for (const file of files) {
+    const resolved = path.resolve(file);
+    if (seen.has(resolved)) continue;
+    seen.add(resolved);
+    const events = ourHookSets(readSettingsFile(file)).size;
+    if (events === 0) continue;
+    if (!removeOurHooks(file)) {
+      console.error(`could not update ${tidyHome(file)}. Remove the ascenda-claude-hook entries by hand.`);
+      failed = true;
+      continue;
+    }
+    forgetHookRegistration(CLAUDE_CODE_TOOL, file);
+    console.log(`removed setup's ${events} hook entries from ${tidyHome(file)} (backup beside it)`);
+    removed++;
+  }
+  if (removed === 0 && !failed) console.log("setup's hooks aren't registered in Claude Code's settings here. Nothing to remove.");
+  console.log("kept the pairing, the token and the installed bundle");
+  if (!enabledAscendaPlugin(options.projectDir)) {
+    console.log("The Ascenda plugin isn't enabled here, so nothing sends Claude Code's events now.");
+    console.log("Install it with `claude plugin install ascenda@ascenda-one`, or run setup again to put these hooks back.");
+  } else if (removed > 0) {
+    console.log("The plugin's hooks send each event from now on. Restart Claude Code to load the change.");
+  }
+  return failed ? 1 : 0;
 }
 
 // ------------------------------------------------------------ status line ---

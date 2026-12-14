@@ -26,6 +26,10 @@ process.env.ASCENDA_REPO_KEYS = "off";
 // background path has its own tests, which clear this.
 process.env.ASCENDA_HOOK_DELIVERY = "inline";
 
+// A developer's shell may point this at their own event log, and every hook a
+// test runs would append to it. Tests that read the log set their own.
+delete process.env.ASCENDA_EVENT_LOG_FILE;
+
 // Setup writes user settings here when it's set, so it's cleared to keep them under HOME.
 delete process.env.CLAUDE_CONFIG_DIR;
 

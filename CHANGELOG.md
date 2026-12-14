@@ -10,6 +10,36 @@ Rules for what goes in a section: what a user of the CLIs, the extension or
 the plugin will notice, in their terms. Nothing about backend state, deploy
 targets, error counts or internal resource names — this repository is public.
 
+## v0.1.53
+
+### One copy of each Claude Code event, plugin or `setup`
+
+A machine with both the Ascenda plugin and `setup`'s hooks sends each Claude
+Code event once. `setup`'s copy stands down for any event the plugin
+registers, as long as the plugin is enabled and its hooks have run in the last
+day. Until now both copies sent, each with its own event id, and counts per
+hour came out doubled. On one machine, 438 of 584 events in a day arrived
+twice.
+
+- **`remove-hooks` is new.** It takes `setup`'s entries out of Claude Code's
+  settings and keeps your pairing, the plugin and everyone else's hooks.
+  `uninstall` is the wrong tool here, since it clears the pairing the plugin
+  sends with.
+- **`doctor` and `status` say when both are registered,** and name
+  `remove-hooks`. `status` exits non-zero until it's fixed.
+- **The plugin says so once.** A `setup` install older than this release
+  keeps sending, so the plugin's first new session adds a one-line note with
+  the same command.
+- **`setup` warns** when the plugin is already installed and enabled.
+
+A plugin whose hooks can't start, say because `node` isn't on the PATH Claude
+Code was launched with, leaves `setup`'s copy sending. That's why the rule
+waits for proof the plugin's hooks run.
+
+```bash
+npx @ascenda-one/claude-code-hooks remove-hooks
+```
+
 ## v0.1.52
 
 The Claude Code hooks have a new command, `watch`. It's opt-in. The hooks
