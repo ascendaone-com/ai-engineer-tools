@@ -76,7 +76,22 @@ claude plugin install ascenda@ascenda-one
 
 Its hooks run through `npx`, so they need Node on the PATH Claude Code was
 started with, and they don't get the launcher. Use the plugin or `setup` for
-the hooks, not both: with both, every event runs twice.
+the hooks, not both.
+
+If both are registered, `doctor` and `status` say so, and `status` exits
+non-zero. To keep the plugin and your pairing and drop `setup`'s entries:
+
+```bash
+npx @ascenda-one/claude-code-hooks remove-hooks
+```
+
+Don't use `uninstall` for this. It clears the pairing the plugin's hooks send
+with.
+
+From v0.1.53, a `setup` hook stays quiet for any event the enabled plugin
+registers, once the plugin's hooks have run on the machine in the last day,
+so each event is sent once. A `setup` install from an earlier release sends
+its own copy until you run `remove-hooks` or `setup` again.
 
 ### VS Code and the Cursor editor
 

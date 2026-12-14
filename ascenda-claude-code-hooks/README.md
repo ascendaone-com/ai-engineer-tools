@@ -66,6 +66,7 @@ exports, no settings file to hand-edit.
 ```bash
 npx @ascenda-one/claude-code-hooks status      # exits non-zero if anything is unwired
 npx @ascenda-one/claude-code-hooks uninstall   # removes hooks and the binary
+npx @ascenda-one/claude-code-hooks remove-hooks  # drops setup's hooks, keeps the pairing (for plugin users)
 ```
 
 | Option | |
