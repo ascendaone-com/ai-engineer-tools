@@ -319,7 +319,8 @@ export const METRIC_KEYS = {
   },
   contextWindowPeakTokens: {
     family: "context",
-    readBy: ["handoff"],
+    readBy: ["handoff", "backend"],
+    backendAliases: ["contextWindowPeakTokens"],
     unit: "tokens",
     note: "The measured quantity, with no assumed denominator. Prefer this to the ratio for any within-person baseline."
   },
@@ -343,8 +344,9 @@ export const METRIC_KEYS = {
   },
   primaryEffort: {
     family: "model",
-    readBy: ["handoff"],
-    note: "Claude Code and Codex: the effort level on most of the session's main-thread model turns, as the store wrote it (low, medium, high, xhigh). Absent where the store wrote none, which older Claude Code builds didn't. ship.ts adds effortClass beside it on the way out. The ordered switches ride beside metrics as effortChanges, since a list can't be a metric. The backend reader arrives in its own change."
+    readBy: ["handoff", "backend"],
+    backendAliases: ["primaryEffort", "primary_effort"],
+    note: "Claude Code and Codex: the effort level on most of the session's main-thread model turns, as the store wrote it (low, medium, high, xhigh). Absent where the store wrote none, which older Claude Code builds didn't. ship.ts adds effortClass beside it on the way out. The ordered switches ride beside metrics as effortChanges, since a list can't be a metric. A backend reader resolves it for the org spend-and-waste aggregate."
   },
   modelRoute: {
     family: "model",
@@ -353,7 +355,8 @@ export const METRIC_KEYS = {
   },
   modelTurns: {
     family: "model",
-    readBy: ["handoff"],
+    readBy: ["handoff", "backend"],
+    backendAliases: ["modelTurns"],
     note: "Claude Code and Codex: the session's model mix as a JSON object in a string, raw slug to count, at most 8 entries, largest first. The counts are the ones primaryModel is chosen from (Claude Code: main-thread API messages plus advisor iterations; Codex: turn_context lines on every thread), so its largest entry is primaryModel unless two models tie. Turns past the cap are in modelTurnsOmitted. See modelTurns.ts."
   },
   modelTurnsOmitted: {
@@ -436,7 +439,7 @@ export const METRIC_KEYS = {
   sessionsFromBubbleTimeline: { family: "reading", readBy: ["diagnostic"] },
   sessionsFromCheckpointTimeline: { family: "reading", readBy: ["diagnostic"] },
   sessionsFromRecencyTimeline: { family: "reading", readBy: ["diagnostic"] },
-  subagentAssistantTurns: { family: "counts", readBy: ["diagnostic"] },
+  subagentAssistantTurns: { family: "counts", readBy: ["backend"], backendAliases: ["subagentAssistantTurns"] },
   subagentPrompts: { family: "counts", readBy: ["diagnostic"] },
   subagentTokensTotal: { family: "context", readBy: ["diagnostic"] },
   // ── Cost-finding evidence (Claude Code). Counts only: skill, MCP server and
@@ -479,8 +482,9 @@ export const METRIC_KEYS = {
   },
   speedSeen: {
     family: "model",
-    readBy: ["diagnostic"],
-    note: "Claude Code only: true once any owned assistant line carried usage.speed. Without it fastTurns and subagentFastTurns are absent, because the build didn't record the field. The backend reader arrives in its own change."
+    readBy: ["backend"],
+    backendAliases: ["speedSeen"],
+    note: "Claude Code only: true once any owned assistant line carried usage.speed. Without it fastTurns and subagentFastTurns are absent, because the build didn't record the field. A backend reader resolves it for the org spend-and-waste aggregate."
   },
   fastTurns: {
     family: "model",
@@ -489,8 +493,9 @@ export const METRIC_KEYS = {
   },
   subagentFastTurns: {
     family: "subagents",
-    readBy: ["diagnostic"],
-    note: "Claude Code only: subagent API messages whose usage.speed was fast, counted like fastTurns. Shipped with speedSeen. The backend reader arrives in its own change."
+    readBy: ["backend"],
+    backendAliases: ["subagentFastTurns"],
+    note: "Claude Code only: subagent API messages whose usage.speed was fast, counted like fastTurns. Shipped with speedSeen. A backend reader resolves it for the org spend-and-waste aggregate."
   },
   deepTurns200k: {
     family: "context",
@@ -539,7 +544,8 @@ export const METRIC_KEYS = {
    * Absent, never 0, where the store doesn't record the figure. */
   cacheCreationTokens: {
     family: "context",
-    readBy: ["diagnostic"],
+    readBy: ["backend"],
+    backendAliases: ["cacheCreationTokens", "cache_creation_tokens"],
     unit: "tokens",
     note: "Prompt-cache writes, summed once per API message. Absent where the store never wrote the figure, which is not the same as none written."
   },
