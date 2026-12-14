@@ -90,6 +90,15 @@ The dev-server suite drives the **real kit HTTP client** through the full
 contract flow (pair → ingest → renew → rotate → revoke → 401, consent expiry,
 unclassified-event drift) — a local stand-in for the Azure Dev happy path.
 
+The suites don't touch your own install. Every test script preloads
+[scripts/testIsolation.cjs](./scripts/testIsolation.cjs), which points `HOME`
+at a throwaway directory and removes every `ASCENDA_*` variable your shell
+exports, so a paired machine's `~/.ascenda` and its event log stay as they
+were. A new workspace's test script needs the same `--require`, and
+`scripts/tests/testIsolation.test.mjs` fails until it has one. Run the suites
+through `npm test` or `npm run test -w <workspace>`: a bare `node --test`
+skips the preload.
+
 ## What feedback helps most
 
 1. Did the quickstart work first try on your machine (OS + Node version)?

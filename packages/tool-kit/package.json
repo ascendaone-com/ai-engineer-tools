@@ -8,7 +8,7 @@
   "types": "./out/index.d.ts",
   "scripts": {
     "compile": "tsc -p ./",
-    "test": "node --test"
+    "test": "node --test --require ../../scripts/testIsolation.cjs"
   },
   "dependencies": {
     "@ascenda-one/agent-events": "*",

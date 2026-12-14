@@ -5,11 +5,10 @@
 // payload was silently exercising the developer's own salt; with the
 // context registry recording labels as a side effect of payload building,
 // that graduated from untidy to polluting.
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
 
-process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), "ascenda-test-home-"));
+// The throwaway HOME, and a clean slate of ASCENDA_* variables, come from the
+// shared preload. Everything below is this suite's own.
+require("../../scripts/testIsolation.cjs");
 
 // Hosted Claude Code sessions set this, and it changes what the mapper stamps
 // and whether the sender may rotate a token. Cleared so a suite run inside one
