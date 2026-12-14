@@ -264,3 +264,9 @@ test("the hunk parser keeps a renamed file's old path", () => {
   assert.deepEqual(hunks[0], { oldPath: "old.ts", newPath: "new.ts", index: 0, add: ["after"], del: ["before"] });
   assert.equal(hunks[1].index, 1);
 });
+
+test("read-only tools are recognised across agents, ignoring case and a functions. namespace", () => {
+  const { isReadOnlyTool } = require("../out/index.js");
+  for (const t of ["Read", "Grep", "view_image", "functions.update_plan", "ReadLints", "codebase_search"]) assert.equal(isReadOnlyTool(t), true, t);
+  for (const t of ["Bash", "Shell", "apply_patch", "Write", "StrReplace", "mcp__x__y", undefined, ""]) assert.equal(isReadOnlyTool(t), false, String(t));
+});

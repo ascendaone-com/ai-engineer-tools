@@ -197,3 +197,15 @@ from the branch the checkout is on. A branch name is low-entropy, so that digest
 is not a security boundary — the machine salt is what makes the input space
 unguessable. On a detached HEAD, outside a checkout, or with no readable salt
 the key is omitted rather than sent blank.
+
+### Per-call file capture (local only, off by default)
+
+`ascenda-codex-hook capture on` records, around each tool call that can write, which
+lines of which files changed in the working tree, and what changed between
+calls, as keyed hashes in `~/.ascenda/capture`. No file contents, names,
+line numbers, commit SHAs or branch names are kept, and nothing goes on any
+event: `tests/capture.test.mjs` fails if a capture value reaches what is sent,
+queued or logged. The switch is shared with the other agents' hooks;
+`capture off` deletes every record and the salt. Rules, bounds and skipped
+folders are in the Claude Code hooks' README, under "Per-call file capture".
+
