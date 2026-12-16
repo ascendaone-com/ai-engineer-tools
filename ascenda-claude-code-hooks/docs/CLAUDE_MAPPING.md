@@ -188,12 +188,13 @@ the part of that gap the live payloads can actually answer.
 | `modelClass` + `modelId` | `model` (optional) | `create_focus_session` | per session |
 | `effortLevel` + `effortClass` | `effort.level` | the first mapped event whose payload has it, then the first after a change | per session, plus each change |
 | `userModified` | `tool_response.userModified` | `ai_file_edit`, `ai_file_write` | per write |
+| `reviewAction` + `reviewOutcome` | the command, read for labels only | `ai_tool_call_completed`, `background_task_ended` | per successful `codex review` or `gh pr review` |
 
 Measured wire cost: 29 B on a tool-call, prompt or stop row; 31 B on a session
 row; 48 B on a file row carrying both posture and `userModified`. Against the
 179 B/row reclaimed on 26 Aug, the row still shrinks.
 
-None of the three mints a new event type. They ride existing events for the
+None of them mints a new event type. They ride existing events for the
 same reason `gitAction` and `milestoneKind` do: a posture, a model and a
 correction are facts *about* the call that just happened, not different kinds
 of thing happening.

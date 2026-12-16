@@ -486,6 +486,21 @@ export type GitAction = "commit" | "push" | "amend" | "revert" | "reset_hard" | 
  * is exactly the nag this is trying not to be.
  */
 export type WorkMilestoneKind = "pr_merged" | "pr_opened" | "issue_closed";
+
+/**
+ * That a command was a code review, and which kind: `agent_review` is an agent
+ * CLI's own review subcommand, `pr_review` is a pull request review submitted
+ * from a shell. Never what was reviewed or found.
+ */
+export type ReviewAction = "agent_review" | "pr_review";
+
+/**
+ * How a pull request review ended, in the forge's own words. Separate from
+ * {@link CommandOutcome}, which can't tell "asked for changes" from
+ * "commented". `unknown` is a state that arrived and isn't on this list. It
+ * says what the reviewer decided, never whether they were right.
+ */
+export type ReviewOutcome = "approved" | "changes_requested" | "commented" | "unknown";
 export type PromptClass = "creation" | "verification" | "correction" | "debugging" | "planning" | "unknown";
 
 /**
@@ -807,6 +822,10 @@ export const EVENT_METADATA_DISCLOSURE: Readonly<Record<string, Disclosure>> = {
   commandClass: "counts",
   gitAction: "git",
   milestoneKind: "git",
+  // That a review command ran, and a pull request review's verdict, each one
+  // word from a closed list. Never what was reviewed or what it found.
+  reviewAction: "git",
+  reviewOutcome: "git",
   branchHash: "repo",
   accountKey: "session",
   repoKey: "forge",
@@ -902,6 +921,16 @@ export type AscendaEventMetadata = Record<string, string | number | boolean | nu
 
   /** Set on a bash event whose command completed a piece of work (H1). */
   milestoneKind?: WorkMilestoneKind;
+
+  /** Set on a shell event whose command was a code review and succeeded. */
+  reviewAction?: ReviewAction;
+
+  /**
+   * The verdict of a pull request review: on `review_given`, and on a shell
+   * event whose `reviewAction` is `pr_review` when a flag stated it. The same
+   * review can arrive both ways, so a reader counts one source, never both.
+   */
+  reviewOutcome?: ReviewOutcome;
 
   /**
    * Machine-salted digest of the branch the work happened on — the same
@@ -1356,6 +1385,8 @@ export const EVENT_METADATA_FIELDS = [
   "commandClass",
   "gitAction",
   "milestoneKind",
+  "reviewAction",
+  "reviewOutcome",
   "branchHash",
   "accountKey",
   "repoKey",

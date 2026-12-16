@@ -327,3 +327,9 @@ test("late hooks after a Stop map as a fresh turn", () => {
   assert.deepEqual(mapCodexEvent("UserPromptSubmit", { prompt: "next" }).map((e) => e.eventType), ["ai_prompt_submitted"]);
   assert.deepEqual(mapCodexEvent("PreToolUse", { tool_name: "Bash" }).map((e) => e.eventType), ["ai_tool_call_started"]);
 });
+
+test("PostToolUse: a pull request review carries its verdict", () => {
+  const [event] = mapCodexEvent("PostToolUse", { tool_name: "Bash", tool_input: { command: "gh pr review 12 --approve" }, tool_response: { exit_code: 0 } });
+  assert.equal(event.metadata.reviewAction, "pr_review");
+  assert.equal(event.metadata.reviewOutcome, "approved");
+});

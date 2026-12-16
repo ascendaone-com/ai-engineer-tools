@@ -57,7 +57,7 @@ export const FAMILY_SENTENCES: Readonly<Record<DisclosureFamily, string>> = {
   repo: "your project and branch as digests computed on this machine — never the names themselves",
   model: "which model served the session, by name and by tier, whether it came through the vendor, a cloud platform, a gateway or this machine (one word, never an address), and the effort level it was set to where your agent records one",
   posture: "the permission posture your agent was working under — asking each time, accepting edits, and so on",
-  git: "that a commit, push or revert happened, and when a pull request opened or merged",
+  git: "that a commit, push or revert happened, when a pull request opened or merged, and that a code review command ran, with a pull request review's verdict as one word: approved, changes_requested or commented",
   edits: "roughly how much a file changed, as a bucket, and whether you edited it after the agent wrote it",
   context: "how full the context window got",
   waiting: "that your agent stopped and waited for you, as one word: permission_request, input_request, idle_prompt, question, or other, how many milliseconds the wait lasted as worked out on your machine, that it asked permission for a tool or had one refused in auto mode, with the tool's name, and, where your agent reports a background command finishing, whether it was local_checks, ci, merge or other, how long it ran and how long your agent sat idle meanwhile",

@@ -1,4 +1,4 @@
-import { backgroundTaskId, classifyCommand, classifyGitAction, isVerificationCommand, isReworkGitAction, classifyWorkMilestone, classifyMcpWorkMilestone, invitesDebrief, classifyModelClass, classifyEffortClass, claudeCodeModelRoute, modelFieldsFor, withModelOnChange, deriveBranchHashForCwd, deriveForgeKeysForCwd, deriveAccountKey, promptSizeMetadata } from "@ascenda-one/tool-kit";
+import { backgroundTaskId, classifyCommand, classifyGitAction, classifyReviewCommand, isVerificationCommand, isReworkGitAction, classifyWorkMilestone, classifyMcpWorkMilestone, invitesDebrief, classifyModelClass, classifyEffortClass, claudeCodeModelRoute, modelFieldsFor, withModelOnChange, deriveBranchHashForCwd, deriveForgeKeysForCwd, deriveAccountKey, promptSizeMetadata } from "@ascenda-one/tool-kit";
 import type { AutonomyMode, SessionEndReason, SubagentClass } from "@ascenda-one/tool-contract";
 import { CLAUDE_HOST, ClaudeHookEventName, ClaudeHookInput, MappedAscendaEvent, claudeRuntime } from "./types.js";
 import type { FinishedTask } from "./backgroundTracker.js";
@@ -503,6 +503,8 @@ function mapPostToolUse(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
   // A failed `gh pr merge` did not complete anything, so — like gitAction — a
   // milestone is only read off a command that actually succeeded.
   const milestoneKind = outcome === "success" ? (classifyWorkMilestone(command) ?? classifyMcpWorkMilestone(toolName)) : undefined;
+  // Same gate: a review that failed or was interrupted decided nothing.
+  const review = outcome === "success" ? classifyReviewCommand(command) : {};
   // Unlike gitAction/milestoneKind, the posture is NOT gated on success. A
   // call that failed or was interrupted still happened under a supervision
   // posture, and an interrupt is in fact the most interesting posture datum
@@ -588,7 +590,8 @@ function mapPostToolUse(hookName: ClaudeHookEventName, input: ClaudeHookInput): 
       // a fact about the tool call that just happened, not a different kind of
       // event. It rides here so the record carries the work's own rhythm —
       // ticket closed, PR merged — beside the keystroke boundaries (H1).
-      ...(milestoneKind !== undefined ? { milestoneKind } : {})
+      ...(milestoneKind !== undefined ? { milestoneKind } : {}),
+      ...review
     }
   }];
 }
@@ -621,7 +624,8 @@ function mapFinishedTask(task: FinishedTask, input: ClaudeHookInput): MappedAsce
       runMs,
       ...(waitMs !== undefined ? { waitMs } : {}),
       ...(outcome === "success" && task.gitAction ? { gitAction: task.gitAction } : {}),
-      ...(outcome === "success" && task.milestoneKind ? { milestoneKind: task.milestoneKind } : {})
+      ...(outcome === "success" && task.milestoneKind ? { milestoneKind: task.milestoneKind } : {}),
+      ...(outcome === "success" ? task.review : {})
     }
   });
   return events;

@@ -1,5 +1,5 @@
 import { AscendaTelemetryEventType, AscendaEventMetadata } from "@ascenda-one/tool-contract";
-import { forgeBranchKey, forgeProjectHash, forgeRepoKey } from "@ascenda-one/tool-kit";
+import { classifyReviewOutcome, forgeBranchKey, forgeProjectHash, forgeRepoKey } from "@ascenda-one/tool-kit";
 
 export type MappedForgeEvent = {
   eventType: AscendaTelemetryEventType;
@@ -118,6 +118,7 @@ export function mapForgeEvent(
     const reviewer = str(obj(review["user"])["login"])?.toLowerCase();
     if (reviewer !== viewer) return [];
 
+    const reviewOutcome = classifyReviewOutcome(str(review["state"]));
     return [{
       eventType: "review_given",
       severity: "low",
@@ -128,7 +129,11 @@ export function mapForgeEvent(
         // and it is the closest thing to a "how heavy was this review" signal
         // that carries no content. `commented` and `changes_requested` are
         // more work than `approved`.
-        outcome: reviewState(str(review["state"]))
+        //
+        // `outcome` keeps its two values for readers that already use it, and
+        // can't tell those two apart. `reviewOutcome` can.
+        outcome: reviewState(str(review["state"])),
+        ...(reviewOutcome ? { reviewOutcome } : {})
       }
     }];
   }
