@@ -70,6 +70,17 @@ digest already made that trade; the branch digest adds a name to it. Turn the
 keys off with `--no-repo-keys` on the command, or `ASCENDA_REPO_KEYS=off` in the
 step's environment. The 8-character `projectHash` and the times stay.
 
+### The verdict
+
+`review_given` carries `reviewOutcome`: `approved`, `changes_requested`,
+`commented`, or `unknown` for a state this version doesn't know. It's what you
+decided, not whether you were right. `outcome` stays as it was, `success` for an
+approval and `unknown` for anything else.
+
+A review you submit with `gh pr review` inside an agent session also shows up on
+that session's shell event, with the same `reviewOutcome`. Count one or the
+other, not both.
+
 ### Withdrawal is not derivable, deliberately
 
 There is no "did not review" event and there must never be one. Reviewing less

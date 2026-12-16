@@ -971,3 +971,16 @@ test("PostToolUse: a new file's empty patch falls back to the input estimate", (
   });
   assert.equal(events[0].metadata.linesChangedBucket, "200+");
 });
+
+test("PostToolUse: a review command carries its kind and verdict, never its text", () => {
+  const run = (command) => mapClaudeEvent("PostToolUse", {
+    tool_name: "Bash", tool_input: { command }, tool_response: { stdout: "", stderr: "", interrupted: false }
+  })[0];
+  assert.equal(run("codex review --base secret-branch").metadata.reviewAction, "agent_review");
+  const verdict = run("gh pr review 12 --request-changes -b 'secret reason'");
+  assert.equal(verdict.metadata.reviewAction, "pr_review");
+  assert.equal(verdict.metadata.reviewOutcome, "changes_requested");
+  assert.ok(!JSON.stringify([run("codex review --base secret-branch"), verdict]).includes("secret"));
+  const failed = mapClaudeEvent("PostToolUseFailure", failurePayload({ tool_name: "Bash", tool_input: { command: "gh pr review 12 --approve" }, error: "Exit code 1" }))[0];
+  assert.equal("reviewAction" in failed.metadata, false);
+});

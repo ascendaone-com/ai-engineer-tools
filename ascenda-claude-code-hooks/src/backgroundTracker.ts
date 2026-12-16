@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
-import { ascendaHome, backgroundTaskId, classifyBackgroundKind, classifyCommand, classifyGitAction, classifyWorkMilestone } from "@ascenda-one/tool-kit";
+import { ascendaHome, backgroundTaskId, classifyBackgroundKind, classifyCommand, classifyGitAction, classifyReviewCommand, classifyWorkMilestone } from "@ascenda-one/tool-kit";
+import type { ReviewFacts } from "@ascenda-one/tool-kit";
 import type { BackgroundKind, CommandClass, CommandOutcome, GitAction, WorkMilestoneKind } from "@ascenda-one/tool-contract";
 import { getToolName, isTaskNotificationPrompt, readSubagentId } from "./mapClaudeEvent.js";
 import { getNestedString, getString } from "./safeExtract.js";
@@ -37,6 +38,8 @@ export type OpenTask = {
   commandClass: CommandClass;
   gitAction?: GitAction;
   milestoneKind?: WorkMilestoneKind;
+  /** Agent reviews are often long enough to be left in the background. */
+  review?: ReviewFacts;
 };
 
 export type BackgroundState = { tasks: Record<string, OpenTask>; idleSince?: number };
@@ -81,6 +84,7 @@ export function advanceBackground(previous: BackgroundState, hookName: ClaudeHoo
       const command = getNestedString(input, [["tool_input", "command"]]);
       const gitAction = classifyGitAction(command);
       const milestoneKind = classifyWorkMilestone(command);
+      const review = classifyReviewCommand(command);
       tasks[id] = {
         startedAt: now,
         waitedMs: 0,
@@ -89,7 +93,8 @@ export function advanceBackground(previous: BackgroundState, hookName: ClaudeHoo
         kind: classifyBackgroundKind(command),
         commandClass: classifyCommand(command),
         ...(gitAction ? { gitAction } : {}),
-        ...(milestoneKind ? { milestoneKind } : {})
+        ...(milestoneKind ? { milestoneKind } : {}),
+        ...(review.reviewAction ? { review } : {})
       };
       break;
     }

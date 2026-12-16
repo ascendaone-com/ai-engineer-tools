@@ -68,6 +68,17 @@ test("changes requested is not scored as a failure", () => {
   assert.equal(events[0].metadata.outcome, "unknown");
 });
 
+test("a review carries its verdict, and nothing when the state is missing", () => {
+  const verdict = (state) => mapForgeEvent("pull_request_review", {
+    action: "submitted", repository: repo, review: { user: { login: ME }, state }
+  }, ME)[0].metadata;
+  assert.equal(verdict("approved").reviewOutcome, "approved");
+  assert.equal(verdict("CHANGES_REQUESTED").reviewOutcome, "changes_requested");
+  assert.equal(verdict("commented").reviewOutcome, "commented");
+  assert.equal(verdict("a state GitHub adds later").reviewOutcome, "unknown");
+  assert.equal("reviewOutcome" in verdict(undefined), false);
+});
+
 test("login comparison ignores case", () => {
   const events = mapForgeEvent("pull_request", prPayload("opened"), "OctoCat");
   assert.equal(events.length, 1);

@@ -158,3 +158,9 @@ test("a background task finishing isn't the person coming back", () => {
   // A typed prompt still is.
   assert.equal(advanceWait(idle, "UserPromptSubmit", { prompt: "carry on" }, 480_000).events.length, 1);
 });
+
+test("a background review is claimed at the finish, and only if it succeeded", () => {
+  assert.equal("reviewAction" in mapClaudeEvent("PostToolUse", launch("b1", "codex review --base main"))[0].metadata, false);
+  assert.equal(finish("codex review --base main", "completed")[0].metadata.reviewAction, "agent_review");
+  assert.equal("reviewAction" in finish("codex review --base main", "failed")[0].metadata, false);
+});

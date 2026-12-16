@@ -2,6 +2,8 @@ export { classifyCommand, isVerificationCommand } from "./commandClassifier";
 export { classifyGitAction, isReworkGitAction } from "./gitActionClassifier";
 export { classifyBackgroundKind } from "./backgroundKind";
 export { classifyWorkMilestone, classifyMcpWorkMilestone, invitesDebrief } from "./workMilestoneClassifier";
+export { classifyReviewCommand, classifyReviewOutcome } from "./reviewClassifier";
+export type { ReviewFacts } from "./reviewClassifier";
 export { shellCommandFacts } from "./shellFacts";
 export { autonomyBand } from "./autonomyBand";
 export type { AutonomyBand } from "./autonomyBand";
